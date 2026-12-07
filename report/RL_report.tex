@@ -44,7 +44,7 @@ that is already in an unusual state. We ask whether a learned controller can kee
 do so better than classical control under strictly matched conditions. We build a shared Gymnasium environment around the
 JSBSim Cessna 172P flight-dynamics model (120~Hz physics, 10~Hz control), verify that it reproduces a recorded fixed-gain
 \pid{} reference bit-for-bit on 331 episodes, and train Proximal Policy Optimization (PPO) controllers for attitude tracking
-and for recovery from extreme upsets (bank 90--135\dg, pitch $\pm$35\dg), mass and centre-of-gravity changes, and MIL-spec
+and for recovery from extreme upsets (bank 90--135\dg, pitch $\pm$35\dg), mass and center-of-gravity changes, and MIL-spec
 turbulence. Every configuration is evaluated under a pass/fail gate declared before training, with fresh validation and
 locked test episodes, against both the reference \pid{} and stronger classical controllers (a tuned \pid{} search and a
 scripted upset-recovery state machine, 1,614 declared tuning and validation evaluations in total). Across 51 training runs
@@ -65,20 +65,25 @@ autopilots are designed for a benign envelope: when bank, pitch or stall margin 
 disconnects and the pilot must recover the aircraft manually~\cite{faa2021}. A controller that could \emph{continue} to fly,
 holding attitude through disturbances and recovering from upsets, would remove that hand-over at the worst possible moment.
 
-Deep reinforcement learning (RL) is a natural candidate: it optimizes closed-loop behaviour directly from simulation and
+Deep reinforcement learning (RL) is a natural candidate: it optimizes closed-loop behavior directly from simulation and
 has produced strong low-level flight controllers for quadrotors~\cite{hwangbo2017,kaufmann2023,koch2019} and fixed-wing
 UAVs~\cite{bohn2019}. However, published comparisons against classical control are often made against a single, lightly
 tuned baseline, with one training seed and with hyperparameters chosen after seeing test data, which makes RL results hard
 to trust~\cite{agarwal2021,henderson2018}. Our project therefore puts as much weight on the \emph{evaluation protocol} as on
 the controller.
 
-\paragraph{Problem.} We study a Cessna 172P in JSBSim~\cite{berndt2004}, trimmed at 5,000~ft and 100~kt calibrated airspeed
+\subsection{Problem Statement}
+We study a Cessna 172P in JSBSim~\cite{berndt2004}, trimmed at 5,000~ft and 100~kt calibrated airspeed
 (CAS). We define an \emph{experimental disconnect envelope}: bank beyond $\pm$45\dg, pitch above $+25$\dg{} or below
 $-20$\dg, or an active stall warning. Controllers remain active beyond it. Three off-nominal scenario families stress the
-controller: \emph{extreme-attitude upsets}, \emph{mass and centre-of-gravity (CG) changes}, and \emph{turbulence}.
-Navigation, take-off, landing and spins are out of scope.
+controller: \emph{extreme-attitude upsets}, \emph{mass and center-of-gravity (CG) changes}, and \emph{turbulence}.
+Navigation, take-off, landing and spins are out of scope. Formally, the task is to find a controller that maps the observed
+aircraft state and the commanded attitude to the four control commands so that bank and pitch tracking error is minimized,
+or the aircraft is returned to wings level after an upset, while staying within declared load, airspeed, stall and
+control-effort limits, and to decide under pre-declared rules whether that controller is better than the strongest classical
+controller on the same unseen episodes.
 
-\paragraph{Contributions.}
+\subsection{Contributions}
 \begin{enumerate}
 \item \textbf{A verified, shared simulation environment.} A Gymnasium~\cite{towers2024} environment over a single JSBSim
 core, with versioned observation contracts, that reproduces 331 recorded \pid{} episodes (2.8 million trajectory values)
@@ -86,8 +91,10 @@ with zero numerical difference, so that every controller is compared on identica
 \item \textbf{A pre-registered evaluation protocol for RL flight control.} 22 gate files declare criteria, data splits and
 checkpoint-selection rules before training; each locked test set is used once per run; three training seeds per
 configuration; paired, bootstrapped comparisons on identical episodes (\S\ref{sec:protocol}).
-\item \textbf{A residual PPO + \pid{} controller} that meets every declared criterion and tracks better than the strongest
-classical tracker found, across normal flight, mass/CG changes and turbulence, with one policy (\S\ref{sec:residual}).
+\item \textbf{PPO as a corrective action generator on top of a \pid{} (residual PPO + \pid).} A bounded learned
+correction added to a verified classical controller, which meets every declared criterion and tracks better than the
+strongest classical tracker found, across normal flight, mass/CG changes and turbulence, with one policy
+(\S\ref{sec:novelty}, \S\ref{sec:residual}).
 \item \textbf{A pure PPO upset-recovery policy} that matches a scripted recovery state machine on 100 test upsets and
 exceeds it in recovery time and precision in two of three seeds (\S\ref{sec:upset}).
 \item \textbf{A documented reward-design study} of nine nominal iterations that identifies a concrete mechanism (early
@@ -107,8 +114,8 @@ Actor-Critic~\cite{haarnoja2018} is the main off-policy alternative and is left 
 apprenticeship learning~\cite{abbeel2010}. For multirotors, RL policies have been trained for attitude
 control~\cite{koch2019}, full-state stabilization from aggressive throws~\cite{hwangbo2017}, and champion-level drone
 racing~\cite{kaufmann2023}. Closest to our setting, B{\o}hn et al.~\cite{bohn2019} trained PPO for fixed-wing UAV attitude
-control and compared it with \pid, finding comparable tracking and better behaviour in some disturbed conditions.
-Hierarchical RL has also been applied to air combat manoeuvring in JSBSim-based simulation~\cite{pope2021}. Our study
+control and compared it with \pid, finding comparable tracking and better behavior in some disturbed conditions.
+Hierarchical RL has also been applied to air combat maneuvering in JSBSim-based simulation~\cite{pope2021}. Our study
 differs in three ways: a general-aviation aircraft flown well outside its normal attitude envelope, stronger classical
 baselines (a tuned \pid{} search and a scripted recovery), and pre-declared multi-seed gates.
 
@@ -318,6 +325,65 @@ history of presets is in \code{beyond\_disconnect/env.py}.}
 \end{table}
 
 % ==============================================================================================================
+\section{Novelty: PPO as a Corrective Action Generator on the \pid}
+\label{sec:novelty}
+
+The central architectural contribution is to use PPO not as a replacement for the classical controller but as a
+\emph{corrective action generator} on top of it. At every 10~Hz decision the October \pid{} computes its command
+$u^{\textsc{pid}}_t$ as usual; the PPO policy sees the aircraft state \emph{and} that \pid{} command, and outputs a
+correction $a_t \in [-1, 1]^4$ that is scaled and added before the actuator clip (Eq.~\ref{eq:residual},
+Figure~\ref{fig:arch}). The idea of residual policy learning comes from robot manipulation~\cite{johannink2019,silver2018};
+what is new here is its use for fixed-wing attitude control beyond an autopilot-disconnect envelope, on top of a classical
+controller whose behavior is verified bit-for-bit, with four design choices that make the correction safe to learn and
+easy to attribute:
+
+\begin{enumerate}
+\item \textbf{Bounded authority.} The correction can move each control surface by at most $\pm$0.3 and the throttle by at
+most $\pm$0.2 of their ranges. The \pid{} therefore keeps most of the control authority, and a poorly trained policy can
+degrade the controller only within a known bound. This makes the design compatible with runtime-assurance (Simplex)
+architectures, in which a verified controller supervises a learned one~\cite{sha2001}.
+\item \textbf{Exact fallback.} With $a_t = 0$ the controller \emph{is} the October \pid, reproduced bit-for-bit (verified on
+the recorded episodes). Every measured difference from the \pid{} is therefore caused by the learned correction alone, and
+training starts from a working controller instead of from random actions.
+\item \textbf{The policy sees what the \pid{} is about to do.} The residual observation contract \code{btd-obs-r1} appends the
+\pid's current command to the 20 state values, so the policy learns \emph{when} and \emph{how much} to correct rather than
+having to infer the \pid's behavior.
+\item \textbf{Costs on the correction only.} Smoothness (action-rate) costs are charged on $a_t$, in command units, never on
+the \pid's own control activity, so the reward never pays the policy to cancel the \pid's gust damping in order to look
+smooth.
+\end{enumerate}
+Table~\ref{tab:novelty} contrasts the two ways of using PPO in this project.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+ & Pure PPO & Residual PPO + \pid{} (corrective) \\
+\midrule
+Policy output & full command $u_t$ & bounded correction $a_t$ added to $u^{\textsc{pid}}_t$ \\
+Behavior with zero output & neutral controls (unflyable) & exactly the October \pid \\
+Observation & 19--25 state values & 20 state values + the \pid{} command (24) \\
+Smoothness costs on & the whole command & the correction only \\
+Gust damping in severe turbulence & weaker than the \pid & inherited from the \pid \\
+Best seeds passing (mass/CG / turbulence) & 2/3 / 1/3 (4 reward iterations) & \textbf{3/3 / 2/3} (normal flight 3/3) \\
+Control activity in turbulence vs.\ \pid & -- & 60.2--68.0 vs.\ 74.6 (lower) \\
+\bottomrule
+\end{tabularx}
+\caption{Pure PPO vs.\ PPO as a corrective action generator on the \pid. Pass counts are seeds (of 3) that pass every declared
+criterion on the locked test; control activity is the mean total variation of the four commands per test episode.}
+\label{tab:novelty}
+\end{table}
+
+\paragraph{Why it matters.} Pure PPO tracked better than the \pid{} in calm air, but after four reward iterations it still
+lost to the \pid{} in rare severe-gust episodes, where the \pid's strong elevator activity damps loads better. The corrective
+architecture inherits exactly that damping and lets the policy add what the \pid{} lacks: anticipation of command changes
+and compensation for its deliberately low rate limits. The result is the only configuration in the project that beats the
+strongest classical tracker on all three seeds in normal flight and under mass/CG changes (and on two of three in
+turbulence), with lower bank error in every one of the 900 paired test episodes (\S\ref{sec:residual}), and with \emph{less}
+total control activity than the \pid{} in turbulence (60.2--68.0 vs.\ 74.6) and about the same in calm air (12.4--14.1
+vs.\ 13.7). A single policy covers all three tracking families.
+
+% ==============================================================================================================
 \section{Evaluation Protocol}
 \label{sec:protocol}
 
@@ -373,7 +439,7 @@ about a quarter of the commanded angle. Band costs of up to 30--100 per decision
 the advantage signal early in training, so the policy learns to avoid them before it learns to track. \emph{Ramping} those
 costs in over the first 1.5M decisions (v7) restored tracking immediately (seed 0: 3.4\dg{} bank at 500k decisions vs.\
 12.6\dg{} under v6; Figure~\ref{fig:valcurves}).
-\item \textbf{Infeasible commands reward unsafe manoeuvres.} The remaining low-g excursions (to 0.17~g) all followed a
+\item \textbf{Infeasible commands reward unsafe maneuvers.} The remaining low-g excursions (to 0.17~g) all followed a
 $\sim$9\dg{} pitch step-down: the tracking term rewarded pitching at $\sim$15\dg/s, while staying above 0.5~g at 100~kt
 limits the flight-path rate to about 5\dg/s. Scoring pitch against a 5\dg/s rate-limited reference (v9) removed the
 incentive and, notably, also improved pitch error against the raw commands.
@@ -536,7 +602,7 @@ episode, the bar is the median. Every one of the 900 episode pairs lies below ze
 \paragraph{Where learning adds value.} In upsets, PPO matches a hand-designed recovery with a single learned policy and
 almost an order of magnitude less control activity than the reference \pid. In tracking, the residual policy adds a
 consistent improvement on top of the best classical tracker found (better bank error in every test episode), while keeping
-the \pid's gust damping; pure PPO tracks similarly well in calm air but needs the classical loop to match its behaviour in
+the \pid's gust damping; pure PPO tracks similarly well in calm air but needs the classical loop to match its behavior in
 the most severe gusts.
 
 \paragraph{The protocol shaped the results.} Pre-declared gates and fresh test sets kept the claims conservative: several
@@ -720,6 +786,7 @@ continuous control using generalized advantage estimation. In \emph{Internationa
 (ICLR)}, 2016.
 \bibitem{schulman2017} John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov. Proximal policy
 optimization algorithms. arXiv preprint arXiv:1707.06347, 2017.
+\bibitem{sha2001} Lui Sha. Using simplicity to control complexity. \emph{IEEE Software}, 18(4):20--28, 2001.
 \bibitem{silver2018} Tom Silver, Kelsey Allen, Josh Tenenbaum, and Leslie Kaelbling. Residual policy learning. arXiv
 preprint arXiv:1812.06298, 2018.
 \bibitem{stevens2015} Brian~L. Stevens, Frank~L. Lewis, and Eric~N. Johnson. \emph{Aircraft Control and Simulation:
