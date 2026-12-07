@@ -1,0 +1,65 @@
+{
+  "version": "m4_robust_v3",
+  "kind": "m4_robust",
+  "declared": "2026-11-28, before the m4_robust_v3 reward check and before any m4_robust_v3 training run",
+  "motivation": "Third Milestone 4 iteration for mass/CG changes and turbulence, at the user's request ('fix the turbulence tail and retrain'). The upset configuration (m4_upset_v1) is unchanged and not retrained. m4_robust_v2 passed loading 2/3 and turbulence 1/3; both turbulence failures were single severe-gust test episodes (seed 0: 4.04 g where the PID had 3.06 g, and 148.1 kt; seed 2: 3.92 g against the 3.91 g limit, and 62.3 kt against the 63.9 kt floor), and seed 2 had no eligible checkpoint (validation peaks 3.86-4.15 g). Diagnosis on 300 fresh turbulence episodes (rng 785): see the r3_robust comment in beyond_disconnect/env.py.",
+  "reward_preset": "r3_robust (new): r2_robust unchanged for nominal and loading episodes; in turbulence episodes the elevator rate cost is 0.3 (r2: 1.0), the extra throttle rate cost is off (total throttle rate weight 2; r2: 4), and a new speed_tail term (max(0, |CAS - 100| - 25 kt) / 5 kt)^2 per decision (ramped, capped at 30) is added; gust_load (5 x ((peak - 2.25 g)+ / 0.5 g)^2) and the 0.5 throttle-limit cost are unchanged",
+  "env_options": "initial_prev_action='trim', pitch_reference_rate_deg_s=5.0, obs_pitch_reference=True (btd-obs-v3)",
+  "training_changes": "--sampler robust3: as robust2 (nominal 1/5, loading 2/5, turbulence 2/5) but turbulence severities 0-7 drawn with weights 1,1,1,1,1,2,3,3 (severity 6-7: 6/13 of turbulence training episodes, was 2/8); validation and test sets keep the uniform severity draw. Otherwise as m4_robust_v2: band ramp 1.5M, learning rate linear to 0, 4M decisions, 8 envs, validation every 250k",
+  "scenario_distribution": "loading: nominal commands plus one of a static payload 0-25 % of 1880 lb at x 35-140 in, the pilot mass at x 0-140 in, or a 100-300 lb payload step at x 35-140 in at t 10-40 s (LoadingSampler). turbulence: nominal commands in MIL-spec turbulence, severity 0-7 uniform, random seed (TurbulenceSampler)",
+  "validation_set": {
+    "families": {
+      "loading": {
+        "rng_seed": 20261226,
+        "episodes": 50
+      },
+      "turbulence": {
+        "rng_seed": 20261227,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; periodic evaluation and checkpoint selection (turbulence 100 episodes, v2: 50, to see the tails)"
+  },
+  "test_set": {
+    "families": {
+      "loading": {
+        "rng_seed": 20261228,
+        "episodes": 100
+      },
+      "turbulence": {
+        "rng_seed": 20261229,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "gate": {
+    "loading_L1_L10": "the nominal G1-G10 definitions applied to the loading episodes against the PID on the same episodes: bank and pitch RMSE <= 1.25 x PID; every episode completes; stall time <= PID; peak <= 3.8 g and outside-envelope time <= PID; CAS 85-115 kt; total control variation <= 1.5 x PID; throttle variation <= 2 x PID and at a limit <= 1 %; every episode 0.3-2.0 g; every episode 90-110 kt",
+    "turbulence_T1_T10": "unchanged from m4_robust_v2: the nominal G1-G10 against the PID on the same episodes, with T5 peak <= max(3.8, PID worst peak + 0.2) g and outside-envelope time <= PID, T6 CAS within [min(85, PID min - 2), max(115, PID max + 2)] kt, T9 load within [min(0.3, PID worst min - 0.1), max(2.0, PID worst peak + 0.2)] g, T10 CAS within [min(90, PID min - 2), max(110, PID max + 2)] kt"
+  },
+  "turbulence_T5_T6_relative": true,
+  "m4_margin": {
+    "loading_min_g": 0.35,
+    "loading_cas_kt": [
+      91.0,
+      109.0
+    ],
+    "turbulence_peak_g_below_T5": 0.1,
+    "turbulence_cas_kt_inside_T6": 2.0
+  },
+  "margin": "selection margin on validation, required of the eligible checkpoint itself: loading every episode >= 0.35 g and 91-109 kt; turbulence worst peak <= the T5 limit - 0.1 g and (new) every episode at least 2 kt inside the T6 limits",
+  "selection_score": "mean over families of (bank RMSE + 2 x pitch RMSE)",
+  "multi_seed_decision": "reported per family: a seed passes a family if its selected checkpoint is eligible and passes that family's criteria on the locked test. The configuration passes a family only with 3/3 seeds.",
+  "reward_check": "training/reward_check_m4.py --gate m4_robust_v3 on its own check episodes (rng 786 loading, 787 turbulence; 100 each), declared before it runs:  R1 on loading and on turbulence: mean return PID > trim hold > random actions;  R2 the PID's outcome costs (load_soft + load_band + speed_band + speed_edge + gust_load + speed_tail) are <= 2 % of its return on loading and <= 5 % on turbulence. Change from v2: the throttle-limit cost is reported but no longer counted, because it is a control choice (the PID saturates its own throttle), like the rate costs R2 never counted; on the rng 785 diagnosis episodes the PID's throttle-limit cost alone was 17 of a ~34 budget;  R3 known-bad trajectories from the m4_robust_v2 selected policies (seeds 0-2): loading episodes with max CAS > 109 kt or min load < 0.35 g: at least 2/3 must score below the PID's return on the same episode; turbulence episodes with peak > the PID's peak on the same episode + 0.3 g, or CAS more than 5 kt beyond the PID's range on the same episode at a point beyond +/-25 kt from 100 kt: in at least 2/3, the policy's extra gust_load + speed_tail cost over the PID's must exceed its tracking gain over the PID (tracking + tracking_wide). Each R3 check is reported only if the family has fewer than 3 such episodes. The r2_robust figures are reported for contrast.",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "eligibility_criteria": "G1-G10",
+  "eligibility_note": "'G1-G10' selects the code path that requires every criterion of this gate (training/gate.py select()); margin_ok carries the m4_margin",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of this gate's criteria on validation (every family in the validation set) and (b) the immediately preceding validation evaluation of the same run also satisfies all of them. Among eligible checkpoints, the lowest selection score is selected. If none is eligible, the seed is reported as 'no eligible checkpoint' (a failure); its fallback (max of safety, -score) is still assessed on test for the record but cannot count as a pass.",
+  "labelling": "Milestone 4 pilot, third iteration for loading and turbulence, 3 training seeds; not the planned 10-seed study",
+  "amendments": []
+}

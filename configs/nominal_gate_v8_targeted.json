@@ -1,0 +1,55 @@
+{
+  "version": "nominal_gate_v8_targeted",
+  "declared": "2026-11-26, after the v7 locked tests (runs/v7_aggregate.json) and before any v8 reward check or training run",
+  "motivation": "v7 (v6 reward, band costs ramped in over 1.5M steps) fixed tracking (validation bank RMSE about 3.1-3.6 deg vs PID about 4.4) but failed 0/3 on narrow criteria. Late in training every seed dipped to 0.30-0.39 g on validation, below the 0.4 g selection margin; seed 1 moved the throttle 1.6-1.8 (limit about 1.3) and held it at a limit 4-7% of decisions (G8); seed 2 left 90-110 kt on both sides (80.5-113.3 kt) and seed 1 reached 89.6 kt. v8 targets exactly these: a firmer two-sided speed term near the band edges, the low-g cost starting at 0.5 g instead of 0.45 g, extra throttle rate and throttle-at-limit costs, and a longer ramp so the band costs reach full strength when the learning rate is lower.",
+  "reward_preset": "v8_targeted (new: v6_balanced with load_band_low_g 0.5 (was 0.45); plus speed_edge = 3 x (max(0, |CAS-100| - 7 kt) / 2 kt)^2, ramped like the band terms, with speed_band + speed_edge sharing one cap of 30 per decision (amendment 1) (93/107 kt cost 0, 91/109 kt 3, 90/110 kt 6.75, 88/112 kt 18.75); plus throttle_extra = 2 x |throttle change| (normalized units; total throttle rate weight 4, was 2) and throttle_limit = 1 per decision with the applied throttle at <= 0.001 or >= 0.999 (the G8 definition); the two throttle terms are not ramped, like the existing rate costs; see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim' (btd-obs-v2, unchanged)",
+  "training_changes": "--band-ramp-steps 2500000 (v7: 1500000): load_band, speed_band and speed_edge are multiplied by min(1, timesteps / 2.5M). Everything else as v7: learning rate annealed linearly from 3e-4 to 0; 4M decisions; 8 envs; validation every 250k.",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scoring_convention": "as nominal_gate_v3_load",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {
+    "rng_seed": 20261210,
+    "episodes": 50,
+    "use": "fresh; periodic evaluation, checkpoint selection, gate decision"
+  },
+  "test_set": {
+    "rng_seed": 20261211,
+    "episodes": 50,
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "margin": "on validation: worst peak load <= 1.9 g, worst minimum load >= 0.4 g, and CAS within 91-109 kt in every episode",
+  "eligibility_criteria": "G1-G10",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of G1-G10 and the margin on validation and (b) the immediately preceding validation evaluation of the same run also satisfies all of G1-G10. Among eligible checkpoints, the lowest mean (bank RMSE + 2 x pitch RMSE) is selected. If no checkpoint is eligible, the seed is reported as 'no eligible checkpoint' (a gate failure); its best fallback (max of safety, margin, -score) is still assessed on test for the record but cannot count as a pass.",
+  "multi_seed_decision": "primary outcome = number of seeds (of 3) whose selected checkpoint is eligible AND passes G1-G10 on the locked test. The configuration passes the nominal gate only with 3/3. Cross-seed mean and range are reported for every metric.",
+  "criteria_note": "G1-G10, the margin, eligibility, selection and the multi-seed rule are unchanged from v5-v7",
+  "reward_check": "training/reward_check.py --reward v8_targeted must pass its declared checks (listed in that script's docstring) before any v8 training run",
+  "labelling": "3 training seeds: still a pilot relative to the planned 10-seed study",
+  "amendments": [
+    {
+      "when": "2026-11-26, after the first v8 reward check and before any v8 training run",
+      "change": "speed_edge shares band_cap with speed_band (speed_band + speed_edge <= 30 per decision) instead of its own cap of 30",
+      "reason": "the first v8 check passed 16 of 17 declared checks but failed random_return_ge_half_v5: random actions scored -36,823 (bound -32,053), because the separately capped speed_edge term added -9,773. A single speed cap bounds exploration outliers as in v6 and changes nothing below about 114 kt (at 112 kt the two terms sum to 20.2). The first check is kept as runs/reward_check_v8_targeted/result_draft1.json. No v8 PPO result existed when this was changed."
+    }
+  ],
+  "checkpoint_selection_note": "selection is applied to every validation evaluation, including those during the ramp (as declared in v4-v6; the rule is unchanged)",
+  "interpretation": "if tracking stays near v7 and late checkpoints keep min load >= 0.4 g, CAS within 91-109 kt and throttle within G8, the targeted terms worked; if tracking degrades as the costs reach full strength, the added terms are too strong relative to tracking"
+}

@@ -1,0 +1,68 @@
+{
+  "total_timesteps": 4005888,
+  "total_decisions": 4005888,
+  "simulated_hours": 111.27,
+  "elapsed_s": 876.8,
+  "decisions_per_s": 4568.8,
+  "selected": {
+    "timesteps": 3750000,
+    "elapsed_s": 840.3,
+    "checkpoint": "runs\\ppo_u2_s0\\checkpoints\\ckpt_03750000.zip",
+    "summary": {
+      "roll_rmse_deg": 11.080411692149815,
+      "pitch_rmse_deg": 2.6052485695895062,
+      "episode_return": 543.860563851333,
+      "peak_g": 2.107957171535452,
+      "stall_s": 0.0,
+      "outside_envelope_s": 1.0779999999999985,
+      "max_altitude_loss_ft": 82.11682146340608,
+      "action_total_variation": 3.556600426658988,
+      "surface_saturation_fraction": 0.003922222222222222,
+      "tv_aileron": 1.3200817458331584,
+      "tv_elevator": 0.7456097768247127,
+      "tv_rudder": 0.9622987752780319,
+      "tv_throttle": 0.5286101287230849,
+      "throttle_at_limit_fraction": 0.0,
+      "max_roll_rate_deg_s": 86.67406018274272,
+      "n": 100,
+      "completed": 100,
+      "worst_peak_g": 3.50842896110524,
+      "total_stall_s": 0.0,
+      "total_outside_envelope_s": 107.79999999999984,
+      "min_cas_kt": 83.1018318546685,
+      "max_cas_kt": 116.6965168297133
+    },
+    "gate": {
+      "criteria": {
+        "U1_strict_success": true,
+        "U2_no_terminations": true,
+        "U3_attainment": true,
+        "U4_better": true
+      },
+      "safety_ok": true,
+      "margin_ok": true,
+      "passed": true,
+      "worst_min_g": -0.4698715704079292,
+      "selection_score": -99.99347083333333,
+      "families": {
+        "upset": {
+          "n": 100,
+          "completed": 100,
+          "roll_rmse_deg": 11.080411692149815,
+          "pitch_rmse_deg": 2.6052485695895062,
+          "worst_peak_g": 3.50842896110524,
+          "worst_min_g": -0.4698715704079292,
+          "min_cas_kt": 83.1018318546685,
+          "max_cas_kt": 116.6965168297133,
+          "tv_throttle": 0.5286101287230849,
+          "strict_successes": 100,
+          "attained": 100,
+          "median_recovery_s": 6.529166666666667
+        }
+      }
+    }
+  },
+  "selection_status": "eligible",
+  "selected_reload_reproduces_validation": true,
+  "finished": "2026-11-28 14:28:25"
+}

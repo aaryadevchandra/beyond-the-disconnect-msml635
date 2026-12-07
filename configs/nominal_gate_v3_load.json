@@ -1,0 +1,27 @@
+{
+  "version": "nominal_gate_v3_load",
+  "declared": "2026-11-26, after the v2_smooth run (runs/ppo_smooth_s0) and before any v3_smooth_load training run",
+  "motivation": "v2_smooth failed G9 on test (5/50 episodes > 2.0 g, worst 2.17 g) after a marginal validation pass (1.97 g); both PPO policies also pushed to negative load (v1 -0.77 g, v2 -0.05 g vs PID >= 0.51 g), which no earlier gate checked; v2 also sagged to 89 kt from a below-trim initial throttle",
+  "scoring_convention": "as nominal_gate_v2_smooth",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {"rng_seed": 20261126, "episodes": 20, "use": "same validation set as v1/v2: periodic evaluation, checkpoint selection, gate decision"},
+  "test_set": {"rng_seed": 20261129, "episodes": 50, "use": "fresh set (v1 and v2 test sets have been seen); one locked assessment after selection is final"},
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "checkpoint_selection": "among periodic validation evaluations satisfying G3-G10, prefer those with a load margin on validation (worst peak <= 1.9 g and worst minimum >= 0.4 g); within the preferred group, lowest mean (bank RMSE + 2 x pitch RMSE). If none satisfies G3-G10, lowest score is selected and the gate is reported as failed",
+  "reward_preset": "v3_smooth_load (beyond_disconnect.env.SMOOTH_LOAD_REWARD_V3)",
+  "env_options": "initial_prev_action='trim' (observation contract btd-obs-v2)",
+  "labelling": "single training seed: pilot result"
+}

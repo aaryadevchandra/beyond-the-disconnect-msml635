@@ -1,0 +1,81 @@
+{
+  "runs": [
+    "ppo_u2_s0",
+    "ppo_u2_s1",
+    "ppo_u2_s2"
+  ],
+  "families": {
+    "upset": {
+      "seeds_passing": 2,
+      "n_seeds": 3,
+      "per_seed": {
+        "ppo_u2_s0": {
+          "selection_status": "eligible",
+          "selected": 3750000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 11.255569336296274,
+            "pitch_rmse_deg": 2.6841146688441557,
+            "worst_peak_g": 3.5326048908534915,
+            "worst_min_g": -0.47184706510543567,
+            "min_cas_kt": 81.43776290537201,
+            "max_cas_kt": 117.10257215535405,
+            "tv_throttle": 0.5424175832793117,
+            "strict_successes": 100,
+            "attained": 100,
+            "median_recovery_s": 6.525
+          }
+        },
+        "ppo_u2_s1": {
+          "selection_status": "eligible",
+          "selected": 4000000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 11.549742843466282,
+            "pitch_rmse_deg": 2.7423324457815164,
+            "worst_peak_g": 3.493757449162262,
+            "worst_min_g": -0.5370718738993158,
+            "min_cas_kt": 85.01631834894494,
+            "max_cas_kt": 113.05173157603657,
+            "tv_throttle": 0.8531197173800319,
+            "strict_successes": 100,
+            "attained": 100,
+            "median_recovery_s": 6.679166666666667
+          }
+        },
+        "ppo_u2_s2": {
+          "selection_status": "no_eligible_checkpoint",
+          "selected": 1500000,
+          "family_passed_test": false,
+          "counts_as_pass": false,
+          "failed": [
+            "U4_better"
+          ],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 12.097968128139154,
+            "pitch_rmse_deg": 3.127183065233766,
+            "worst_peak_g": 3.1662310584150015,
+            "worst_min_g": -0.5032086089133799,
+            "min_cas_kt": 80.46912801039856,
+            "max_cas_kt": 120.1917682453243,
+            "tv_throttle": 0.4619553182087839,
+            "strict_successes": 100,
+            "attained": 100,
+            "median_recovery_s": 7.008333333333334
+          }
+        }
+      },
+      "configuration_passes": false
+    }
+  }
+}

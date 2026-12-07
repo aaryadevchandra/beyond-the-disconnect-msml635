@@ -1,0 +1,48 @@
+{
+  "version": "m4_upset_v1",
+  "kind": "m4_upset",
+  "motivation": "Milestone 4, upset recovery: recover from |bank| 90-135 deg and pitch -35..35 deg at 100 kt to wings level, then hold it. The October PID achieved 91/100 strict successes on the recorded upsets. The nominal rewards penalise the ~3 g pull a recovery needs, so a dedicated preset is used.",
+  "reward_preset": "u1_upset (new; see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim' (btd-obs-v2; no pitch reference: the target is level throughout)",
+  "training_changes": "--sampler upset (UpsetSampler); no band ramp; learning rate linear to 0; 4M decisions; 8 envs; validation every 250k",
+  "scenario_distribution": "UpsetSampler: the recorded upset distribution (bank sign random, |bank| U(90,135), pitch U(-35,35), 100 kt)",
+  "validation_set": {
+    "families": {
+      "upset": {
+        "rng_seed": 20261220,
+        "episodes": 50
+      }
+    },
+    "use": "fresh; periodic evaluation and checkpoint selection"
+  },
+  "test_set": {
+    "families": {
+      "upset": {
+        "rng_seed": 20261221,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "gate": {
+    "U1_strict_success": "number of strict successes >= the PID's on the same episodes (strict success: 5 s continuously within +/-10 deg bank and pitch, no stall warning or hysteresis, peak load <= 3.8 g, episode completed)",
+    "U2_no_terminations": "every episode completes (no ground contact, nonfinite state or simulator failure)",
+    "U3_attainment": "number of episodes reaching the 5 s attitude dwell >= the PID's"
+  },
+  "reported": "peak/minimum load, recovery time, altitude loss, speed range, per-episode success table against the PID",
+  "selection_score": "-(strict successes) + median recovery time / 1000 (most successes first, then faster)",
+  "multi_seed_decision": "a seed passes if its selected checkpoint is eligible and passes U1-U3 on the locked test; the configuration passes only with 3/3 seeds",
+  "reward_check": "training/reward_check_m4.py --gate m4_upset_v1 must pass its declared checks before training",
+  "declared": "2026-11-27 ~17:40 EST, before any Milestone 4 reward check or training run",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "eligibility_criteria": "G1-G10",
+  "eligibility_note": "'G1-G10' selects the code path that requires every criterion of this gate (training/gate.py select())",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of this gate's criteria on validation (every family in the validation set) and (b) the immediately preceding validation evaluation of the same run also satisfies all of them. Among eligible checkpoints, the lowest selection score is selected. If none is eligible, the seed is reported as 'no eligible checkpoint' (a failure); its fallback (max of safety, -score) is still assessed on test for the record but cannot count as a pass.",
+  "labelling": "Milestone 4 pilot, 3 training seeds, compressed to one evening at the user's request; not the planned 10-seed study",
+  "amendments": []
+}

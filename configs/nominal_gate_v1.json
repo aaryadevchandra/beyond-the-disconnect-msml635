@@ -1,0 +1,23 @@
+{
+  "version": "nominal_gate_v1",
+  "declared": "2026-11-26, before any PPO training run on the aircraft",
+  "scoring_convention": "beyond_disconnect.evaluation.robustness_metrics (physics-rate RMSE and safety accumulation)",
+  "scenario_distribution": "NominalCommandSampler(bank_deg=30, pitch_deg=5, segments=4): level first/last 10 s, four random 10 s segments, pitch relative to trim, calm air, nominal loading",
+  "training_scenarios": "drawn from each training env's np_random (seeded from the training seed); never the sets below",
+  "validation_set": {"rng_seed": 20261126, "episodes": 20, "use": "periodic checkpoint evaluation, checkpoint selection and the gate decision"},
+  "test_set": {"rng_seed": 20261127, "episodes": 50, "use": "one locked assessment of the selected checkpoint after selection is final; never used for selection"},
+  "regression_cases": "the 24 recorded October 26 nominal cases: reported for historical comparison only",
+  "reference_controller": "frozen FixedGainPID with recorded gains [1.8, 1.5, 1.2], run on the identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID mean bank RMSE",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID mean pitch RMSE",
+    "G3_no_terminations": "every episode completes 60 s (no ground contact, nonfinite state or simulator failure)",
+    "G4_stall": "total stall-warning/hysteresis time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g, and total time outside the experimental envelope <= PID total",
+    "G6_speed": "calibrated airspeed stays within 85-115 kt in every episode"
+  },
+  "inspected_not_gated": ["surface saturation fraction", "max altitude loss", "action total variation", "per-axis results reported separately"],
+  "checkpoint_selection": "among periodic validation evaluations, the checkpoint that satisfies G3-G6 with the lowest mean (bank RMSE + 2 x pitch RMSE); if none satisfies G3-G6, the lowest score is selected and the gate is reported as failed",
+  "policy_inference": "deterministic (mean action); no observation normalisation statistics (explicit fixed scales); reward normalisation, if used, affects training only",
+  "labelling": "a single training seed is a pilot result, not the planned 10-seed study"
+}

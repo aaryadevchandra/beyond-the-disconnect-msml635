@@ -1,0 +1,1739 @@
+{
+  "jsbsim_version": "1.3.1",
+  "gains": [
+    1.8,
+    1.5,
+    1.2
+  ],
+  "physics_hz": 120,
+  "controller_hz": 10,
+  "cases": [
+    {
+      "name": "upset_000",
+      "family": "upset",
+      "seed": 1000,
+      "bank": 133.30162802008107,
+      "pitch": -32.62925917931416
+    },
+    {
+      "name": "upset_001",
+      "family": "upset",
+      "seed": 1001,
+      "bank": 109.94101735656155,
+      "pitch": -8.169965170167018
+    },
+    {
+      "name": "upset_002",
+      "family": "upset",
+      "seed": 1002,
+      "bank": -100.24280171923384,
+      "pitch": -10.180069235752342
+    },
+    {
+      "name": "upset_003",
+      "family": "upset",
+      "seed": 1003,
+      "bank": -102.60751762154288,
+      "pitch": -20.76143975608956
+    },
+    {
+      "name": "upset_004",
+      "family": "upset",
+      "seed": 1004,
+      "bank": 101.17428493392705,
+      "pitch": -24.056953902094328
+    },
+    {
+      "name": "upset_005",
+      "family": "upset",
+      "seed": 1005,
+      "bank": -127.64803201054417,
+      "pitch": 25.92630076520534
+    },
+    {
+      "name": "upset_006",
+      "family": "upset",
+      "seed": 1006,
+      "bank": -95.87360489566913,
+      "pitch": -33.32162257027038
+    },
+    {
+      "name": "upset_007",
+      "family": "upset",
+      "seed": 1007,
+      "bank": 122.9492074269476,
+      "pitch": 5.401998699584389
+    },
+    {
+      "name": "upset_008",
+      "family": "upset",
+      "seed": 1008,
+      "bank": 106.42922431382931,
+      "pitch": -25.220831696788647
+    },
+    {
+      "name": "upset_009",
+      "family": "upset",
+      "seed": 1009,
+      "bank": -132.7145865059637,
+      "pitch": -9.85506615100168
+    },
+    {
+      "name": "upset_010",
+      "family": "upset",
+      "seed": 1010,
+      "bank": -130.73042941684747,
+      "pitch": -7.710147449301832
+    },
+    {
+      "name": "upset_011",
+      "family": "upset",
+      "seed": 1011,
+      "bank": -118.80350715450805,
+      "pitch": 0.3268235739248482
+    },
+    {
+      "name": "upset_012",
+      "family": "upset",
+      "seed": 1012,
+      "bank": -122.95608461438448,
+      "pitch": -0.044390608622016714
+    },
+    {
+      "name": "upset_013",
+      "family": "upset",
+      "seed": 1013,
+      "bank": -120.30419706972258,
+      "pitch": 26.517788393456534
+    },
+    {
+      "name": "upset_014",
+      "family": "upset",
+      "seed": 1014,
+      "bank": -134.5267068522342,
+      "pitch": -20.13229790001535
+    },
+    {
+      "name": "upset_015",
+      "family": "upset",
+      "seed": 1015,
+      "bank": 115.54819475876897,
+      "pitch": -10.277927711003258
+    },
+    {
+      "name": "upset_016",
+      "family": "upset",
+      "seed": 1016,
+      "bank": -113.1374317815845,
+      "pitch": 26.630061483742274
+    },
+    {
+      "name": "upset_017",
+      "family": "upset",
+      "seed": 1017,
+      "bank": 131.14629972965747,
+      "pitch": 21.294779332902053
+    },
+    {
+      "name": "upset_018",
+      "family": "upset",
+      "seed": 1018,
+      "bank": -90.47882811318387,
+      "pitch": -0.4027456991426561
+    },
+    {
+      "name": "upset_019",
+      "family": "upset",
+      "seed": 1019,
+      "bank": -129.66354110161905,
+      "pitch": 32.114793951702566
+    },
+    {
+      "name": "upset_020",
+      "family": "upset",
+      "seed": 1020,
+      "bank": 126.35053277918756,
+      "pitch": -7.852876035806908
+    },
+    {
+      "name": "upset_021",
+      "family": "upset",
+      "seed": 1021,
+      "bank": -134.9026792357779,
+      "pitch": -31.872981141214467
+    },
+    {
+      "name": "upset_022",
+      "family": "upset",
+      "seed": 1022,
+      "bank": 124.09435483199479,
+      "pitch": -12.114540875751473
+    },
+    {
+      "name": "upset_023",
+      "family": "upset",
+      "seed": 1023,
+      "bank": 122.89014714391223,
+      "pitch": -34.34802667303298
+    },
+    {
+      "name": "upset_024",
+      "family": "upset",
+      "seed": 1024,
+      "bank": -106.96067644786257,
+      "pitch": 24.379056962012633
+    },
+    {
+      "name": "upset_025",
+      "family": "upset",
+      "seed": 1025,
+      "bank": 103.96950993758894,
+      "pitch": -0.7892392137644322
+    },
+    {
+      "name": "upset_026",
+      "family": "upset",
+      "seed": 1026,
+      "bank": 115.549089915093,
+      "pitch": -25.48729773887499
+    },
+    {
+      "name": "upset_027",
+      "family": "upset",
+      "seed": 1027,
+      "bank": -113.38210692311475,
+      "pitch": 22.29378619283726
+    },
+    {
+      "name": "upset_028",
+      "family": "upset",
+      "seed": 1028,
+      "bank": -92.82065857233253,
+      "pitch": -9.800773926284407
+    },
+    {
+      "name": "upset_029",
+      "family": "upset",
+      "seed": 1029,
+      "bank": -131.23703672851124,
+      "pitch": 27.89720367233251
+    },
+    {
+      "name": "upset_030",
+      "family": "upset",
+      "seed": 1030,
+      "bank": -134.80951124483522,
+      "pitch": -3.426842785234868
+    },
+    {
+      "name": "upset_031",
+      "family": "upset",
+      "seed": 1031,
+      "bank": -123.09447904467464,
+      "pitch": 9.020174435200438
+    },
+    {
+      "name": "upset_032",
+      "family": "upset",
+      "seed": 1032,
+      "bank": 129.43754776366214,
+      "pitch": 7.7940868798118075
+    },
+    {
+      "name": "upset_033",
+      "family": "upset",
+      "seed": 1033,
+      "bank": -129.0331954101765,
+      "pitch": -20.967256078942004
+    },
+    {
+      "name": "upset_034",
+      "family": "upset",
+      "seed": 1034,
+      "bank": -94.61756418161606,
+      "pitch": 6.815247949689073
+    },
+    {
+      "name": "upset_035",
+      "family": "upset",
+      "seed": 1035,
+      "bank": 104.26603521281362,
+      "pitch": 27.470957214969083
+    },
+    {
+      "name": "upset_036",
+      "family": "upset",
+      "seed": 1036,
+      "bank": 108.8859657826246,
+      "pitch": -8.689057338098625
+    },
+    {
+      "name": "upset_037",
+      "family": "upset",
+      "seed": 1037,
+      "bank": -93.33967366263282,
+      "pitch": -8.041287184334475
+    },
+    {
+      "name": "upset_038",
+      "family": "upset",
+      "seed": 1038,
+      "bank": 119.16945172561582,
+      "pitch": 4.163398186432893
+    },
+    {
+      "name": "upset_039",
+      "family": "upset",
+      "seed": 1039,
+      "bank": 127.49519299552318,
+      "pitch": 33.38819527763221
+    },
+    {
+      "name": "upset_040",
+      "family": "upset",
+      "seed": 1040,
+      "bank": 128.93478317701727,
+      "pitch": 0.20436146402889221
+    },
+    {
+      "name": "upset_041",
+      "family": "upset",
+      "seed": 1041,
+      "bank": 121.73243799821148,
+      "pitch": 23.848130120405976
+    },
+    {
+      "name": "upset_042",
+      "family": "upset",
+      "seed": 1042,
+      "bank": 100.60303125953405,
+      "pitch": 29.410250637761692
+    },
+    {
+      "name": "upset_043",
+      "family": "upset",
+      "seed": 1043,
+      "bank": 92.58982018261281,
+      "pitch": 26.55306259408011
+    },
+    {
+      "name": "upset_044",
+      "family": "upset",
+      "seed": 1044,
+      "bank": -131.85996103043817,
+      "pitch": -32.192893181276546
+    },
+    {
+      "name": "upset_045",
+      "family": "upset",
+      "seed": 1045,
+      "bank": 109.03729742417335,
+      "pitch": 21.712930079139973
+    },
+    {
+      "name": "upset_046",
+      "family": "upset",
+      "seed": 1046,
+      "bank": -122.73472046286022,
+      "pitch": -4.952769660310086
+    },
+    {
+      "name": "upset_047",
+      "family": "upset",
+      "seed": 1047,
+      "bank": -107.22224292320227,
+      "pitch": -23.871408516904225
+    },
+    {
+      "name": "upset_048",
+      "family": "upset",
+      "seed": 1048,
+      "bank": 101.32273780259415,
+      "pitch": 25.31799570605901
+    },
+    {
+      "name": "upset_049",
+      "family": "upset",
+      "seed": 1049,
+      "bank": -113.06511870165359,
+      "pitch": -27.851447892354944
+    },
+    {
+      "name": "upset_050",
+      "family": "upset",
+      "seed": 1050,
+      "bank": -110.88275977684384,
+      "pitch": -11.398357497841818
+    },
+    {
+      "name": "upset_051",
+      "family": "upset",
+      "seed": 1051,
+      "bank": 96.34989978876953,
+      "pitch": 20.543646000236166
+    },
+    {
+      "name": "upset_052",
+      "family": "upset",
+      "seed": 1052,
+      "bank": -105.84611968239514,
+      "pitch": -7.624960419649369
+    },
+    {
+      "name": "upset_053",
+      "family": "upset",
+      "seed": 1053,
+      "bank": -124.56511796924927,
+      "pitch": 11.268584855313676
+    },
+    {
+      "name": "upset_054",
+      "family": "upset",
+      "seed": 1054,
+      "bank": 98.97549714731848,
+      "pitch": 6.7485708189711175
+    },
+    {
+      "name": "upset_055",
+      "family": "upset",
+      "seed": 1055,
+      "bank": 109.65167814227095,
+      "pitch": 7.987371473580325
+    },
+    {
+      "name": "upset_056",
+      "family": "upset",
+      "seed": 1056,
+      "bank": -130.37136176343267,
+      "pitch": 20.512009900830854
+    },
+    {
+      "name": "upset_057",
+      "family": "upset",
+      "seed": 1057,
+      "bank": 98.51863753593891,
+      "pitch": -22.483257257549784
+    },
+    {
+      "name": "upset_058",
+      "family": "upset",
+      "seed": 1058,
+      "bank": -104.22830675194298,
+      "pitch": -13.871166142242437
+    },
+    {
+      "name": "upset_059",
+      "family": "upset",
+      "seed": 1059,
+      "bank": -99.60735221415194,
+      "pitch": 26.41490344765134
+    },
+    {
+      "name": "upset_060",
+      "family": "upset",
+      "seed": 1060,
+      "bank": -110.10072758387844,
+      "pitch": -18.875134545446876
+    },
+    {
+      "name": "upset_061",
+      "family": "upset",
+      "seed": 1061,
+      "bank": -122.39474521125595,
+      "pitch": 4.80266336643146
+    },
+    {
+      "name": "upset_062",
+      "family": "upset",
+      "seed": 1062,
+      "bank": -129.7777353959834,
+      "pitch": -30.923887151807538
+    },
+    {
+      "name": "upset_063",
+      "family": "upset",
+      "seed": 1063,
+      "bank": 129.1407057730323,
+      "pitch": 0.8609172600924566
+    },
+    {
+      "name": "upset_064",
+      "family": "upset",
+      "seed": 1064,
+      "bank": -94.35206356108847,
+      "pitch": 2.8948819682961684
+    },
+    {
+      "name": "upset_065",
+      "family": "upset",
+      "seed": 1065,
+      "bank": 132.306607987164,
+      "pitch": -0.014801715859512399
+    },
+    {
+      "name": "upset_066",
+      "family": "upset",
+      "seed": 1066,
+      "bank": -96.18369280342003,
+      "pitch": -21.16384395164996
+    },
+    {
+      "name": "upset_067",
+      "family": "upset",
+      "seed": 1067,
+      "bank": 93.42148398729185,
+      "pitch": -23.396429666236124
+    },
+    {
+      "name": "upset_068",
+      "family": "upset",
+      "seed": 1068,
+      "bank": -92.98599738658919,
+      "pitch": 30.801148118966566
+    },
+    {
+      "name": "upset_069",
+      "family": "upset",
+      "seed": 1069,
+      "bank": -96.31400449912516,
+      "pitch": -8.550217554399449
+    },
+    {
+      "name": "upset_070",
+      "family": "upset",
+      "seed": 1070,
+      "bank": 130.49521084358952,
+      "pitch": -33.11472166473327
+    },
+    {
+      "name": "upset_071",
+      "family": "upset",
+      "seed": 1071,
+      "bank": 90.27290182704792,
+      "pitch": -34.13104591407938
+    },
+    {
+      "name": "upset_072",
+      "family": "upset",
+      "seed": 1072,
+      "bank": 126.08836299700926,
+      "pitch": 14.25224679247129
+    },
+    {
+      "name": "upset_073",
+      "family": "upset",
+      "seed": 1073,
+      "bank": -123.76916925009854,
+      "pitch": 0.1939456654966918
+    },
+    {
+      "name": "upset_074",
+      "family": "upset",
+      "seed": 1074,
+      "bank": 90.93937851046941,
+      "pitch": 12.273624131805136
+    },
+    {
+      "name": "upset_075",
+      "family": "upset",
+      "seed": 1075,
+      "bank": 90.10725415856602,
+      "pitch": 28.733302414382514
+    },
+    {
+      "name": "upset_076",
+      "family": "upset",
+      "seed": 1076,
+      "bank": -97.73759394919864,
+      "pitch": -20.789319728508893
+    },
+    {
+      "name": "upset_077",
+      "family": "upset",
+      "seed": 1077,
+      "bank": 116.86834301671983,
+      "pitch": 16.888310295664894
+    },
+    {
+      "name": "upset_078",
+      "family": "upset",
+      "seed": 1078,
+      "bank": -122.18818636366842,
+      "pitch": 16.13521868449733
+    },
+    {
+      "name": "upset_079",
+      "family": "upset",
+      "seed": 1079,
+      "bank": 104.99192311594626,
+      "pitch": -16.98657856027991
+    },
+    {
+      "name": "upset_080",
+      "family": "upset",
+      "seed": 1080,
+      "bank": -122.12640266348112,
+      "pitch": 32.56644653813693
+    },
+    {
+      "name": "upset_081",
+      "family": "upset",
+      "seed": 1081,
+      "bank": -117.30025491745818,
+      "pitch": 18.263628892970253
+    },
+    {
+      "name": "upset_082",
+      "family": "upset",
+      "seed": 1082,
+      "bank": -90.35571432857436,
+      "pitch": -6.667313855453806
+    },
+    {
+      "name": "upset_083",
+      "family": "upset",
+      "seed": 1083,
+      "bank": 128.43484980230315,
+      "pitch": 6.616196993472265
+    },
+    {
+      "name": "upset_084",
+      "family": "upset",
+      "seed": 1084,
+      "bank": -104.84107248801362,
+      "pitch": -19.520731911598716
+    },
+    {
+      "name": "upset_085",
+      "family": "upset",
+      "seed": 1085,
+      "bank": 128.0866023383213,
+      "pitch": 17.14295244075464
+    },
+    {
+      "name": "upset_086",
+      "family": "upset",
+      "seed": 1086,
+      "bank": -130.91233397176987,
+      "pitch": 4.607510560519117
+    },
+    {
+      "name": "upset_087",
+      "family": "upset",
+      "seed": 1087,
+      "bank": 119.55109628397929,
+      "pitch": 2.5750924817992242
+    },
+    {
+      "name": "upset_088",
+      "family": "upset",
+      "seed": 1088,
+      "bank": -101.45871596907071,
+      "pitch": 7.168661947050396
+    },
+    {
+      "name": "upset_089",
+      "family": "upset",
+      "seed": 1089,
+      "bank": -107.50538299318865,
+      "pitch": 2.45269342087753
+    },
+    {
+      "name": "upset_090",
+      "family": "upset",
+      "seed": 1090,
+      "bank": -117.50888153953045,
+      "pitch": 29.953814899571896
+    },
+    {
+      "name": "upset_091",
+      "family": "upset",
+      "seed": 1091,
+      "bank": -128.7564842295686,
+      "pitch": -32.33818139612846
+    },
+    {
+      "name": "upset_092",
+      "family": "upset",
+      "seed": 1092,
+      "bank": -109.73467701097891,
+      "pitch": 25.574527493378923
+    },
+    {
+      "name": "upset_093",
+      "family": "upset",
+      "seed": 1093,
+      "bank": 91.11418574636426,
+      "pitch": 19.15422619186254
+    },
+    {
+      "name": "upset_094",
+      "family": "upset",
+      "seed": 1094,
+      "bank": -109.39897174929368,
+      "pitch": 32.207207691108195
+    },
+    {
+      "name": "upset_095",
+      "family": "upset",
+      "seed": 1095,
+      "bank": 103.0227942358633,
+      "pitch": -0.28252328805838545
+    },
+    {
+      "name": "upset_096",
+      "family": "upset",
+      "seed": 1096,
+      "bank": 130.2838160734326,
+      "pitch": 5.635387179128259
+    },
+    {
+      "name": "upset_097",
+      "family": "upset",
+      "seed": 1097,
+      "bank": -125.19013473455465,
+      "pitch": -31.917626179463994
+    },
+    {
+      "name": "upset_098",
+      "family": "upset",
+      "seed": 1098,
+      "bank": -118.82628535032808,
+      "pitch": -33.60116545567214
+    },
+    {
+      "name": "upset_099",
+      "family": "upset",
+      "seed": 1099,
+      "bank": 133.08690530206343,
+      "pitch": 21.114611435094254
+    },
+    {
+      "name": "loading_control",
+      "family": "loading",
+      "seed": 2000
+    },
+    {
+      "name": "loading_plus20_x35",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 376.0,
+      "payload_x": 35
+    },
+    {
+      "name": "loading_plus20_x95",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 376.0,
+      "payload_x": 95
+    },
+    {
+      "name": "loading_plus20_x140",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 376.0,
+      "payload_x": 140
+    },
+    {
+      "name": "loading_plus25_x35",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 470.0,
+      "payload_x": 35
+    },
+    {
+      "name": "loading_plus25_x95",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 470.0,
+      "payload_x": 95
+    },
+    {
+      "name": "loading_plus25_x140",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 470.0,
+      "payload_x": 140
+    },
+    {
+      "name": "cg_pilot_x0",
+      "family": "loading",
+      "seed": 2000,
+      "pilot_x": 0
+    },
+    {
+      "name": "cg_pilot_x140",
+      "family": "loading",
+      "seed": 2000,
+      "pilot_x": 140
+    },
+    {
+      "name": "payload_step250",
+      "family": "loading",
+      "seed": 2000,
+      "payload_lb": 250,
+      "payload_x": 140,
+      "event_s": 30
+    },
+    {
+      "name": "turb_s0_00",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s0_01",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s0_02",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s0_03",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s0_04",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s0_05",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s0_06",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s0_07",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s0_08",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s0_09",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s0_10",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s0_11",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s0_12",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s0_13",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s0_14",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s0_15",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s0_16",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s0_17",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s0_18",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s0_19",
+      "family": "turbulence",
+      "severity": 0,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s1_00",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s1_01",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s1_02",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s1_03",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s1_04",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s1_05",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s1_06",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s1_07",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s1_08",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s1_09",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s1_10",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s1_11",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s1_12",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s1_13",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s1_14",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s1_15",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s1_16",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s1_17",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s1_18",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s1_19",
+      "family": "turbulence",
+      "severity": 1,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s2_00",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s2_01",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s2_02",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s2_03",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s2_04",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s2_05",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s2_06",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s2_07",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s2_08",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s2_09",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s2_10",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s2_11",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s2_12",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s2_13",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s2_14",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s2_15",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s2_16",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s2_17",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s2_18",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s2_19",
+      "family": "turbulence",
+      "severity": 2,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s3_00",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s3_01",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s3_02",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s3_03",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s3_04",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s3_05",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s3_06",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s3_07",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s3_08",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s3_09",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s3_10",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s3_11",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s3_12",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s3_13",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s3_14",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s3_15",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s3_16",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s3_17",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s3_18",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s3_19",
+      "family": "turbulence",
+      "severity": 3,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s4_00",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s4_01",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s4_02",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s4_03",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s4_04",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s4_05",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s4_06",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s4_07",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s4_08",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s4_09",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s4_10",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s4_11",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s4_12",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s4_13",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s4_14",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s4_15",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s4_16",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s4_17",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s4_18",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s4_19",
+      "family": "turbulence",
+      "severity": 4,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s5_00",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s5_01",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s5_02",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s5_03",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s5_04",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s5_05",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s5_06",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s5_07",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s5_08",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s5_09",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s5_10",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s5_11",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s5_12",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s5_13",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s5_14",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s5_15",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s5_16",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s5_17",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s5_18",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s5_19",
+      "family": "turbulence",
+      "severity": 5,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s6_00",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s6_01",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s6_02",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s6_03",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s6_04",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s6_05",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s6_06",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s6_07",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s6_08",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s6_09",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s6_10",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s6_11",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s6_12",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s6_13",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s6_14",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s6_15",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s6_16",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s6_17",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s6_18",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s6_19",
+      "family": "turbulence",
+      "severity": 6,
+      "seed": 3019
+    },
+    {
+      "name": "turb_s7_00",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3000
+    },
+    {
+      "name": "turb_s7_01",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3001
+    },
+    {
+      "name": "turb_s7_02",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3002
+    },
+    {
+      "name": "turb_s7_03",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3003
+    },
+    {
+      "name": "turb_s7_04",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3004
+    },
+    {
+      "name": "turb_s7_05",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3005
+    },
+    {
+      "name": "turb_s7_06",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3006
+    },
+    {
+      "name": "turb_s7_07",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3007
+    },
+    {
+      "name": "turb_s7_08",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3008
+    },
+    {
+      "name": "turb_s7_09",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3009
+    },
+    {
+      "name": "turb_s7_10",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3010
+    },
+    {
+      "name": "turb_s7_11",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3011
+    },
+    {
+      "name": "turb_s7_12",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3012
+    },
+    {
+      "name": "turb_s7_13",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3013
+    },
+    {
+      "name": "turb_s7_14",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3014
+    },
+    {
+      "name": "turb_s7_15",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3015
+    },
+    {
+      "name": "turb_s7_16",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3016
+    },
+    {
+      "name": "turb_s7_17",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3017
+    },
+    {
+      "name": "turb_s7_18",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3018
+    },
+    {
+      "name": "turb_s7_19",
+      "family": "turbulence",
+      "severity": 7,
+      "seed": 3019
+    }
+  ]
+}

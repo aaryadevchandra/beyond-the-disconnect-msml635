@@ -1,0 +1,193 @@
+{
+  "version": "m3_classical_v1",
+  "kind": "m3_classical",
+  "declared": "2026-11-28, before any Milestone 3 tuning trial",
+  "motivation": "Milestone 3 of the completion plan: stronger classical baselines, so that PPO is compared with more than the deliberately rate-limited October PID. Requested by the user ('do milestone 3').",
+  "controllers": {
+    "pid_relaxed": "beyond_disconnect/classical.ParamPID with features chosen by the search (separate outer gains and rate limits per axis, optional rate-limited pitch reference, optional turn compensation); no gain schedule",
+    "pid_scheduled": "ParamPID with the gain schedule on: inner gains x clip((100 kt / CAS)^sched_n, 0.5, 2) and pitch inner gain x clip(1 + k_load x 5 s average elevator-trim offset, 0.5, 2)",
+    "scripted_recovery": "beyond_disconnect/classical.ScriptedRecovery around the better tracking controller (by validation score); identical to it inside the trigger envelope"
+  },
+  "interface": "every controller: reset(info)/act(obs, info), reads only info['state'], info['target_deg'] and the reset trim; 10 Hz decisions; the simulator's actuator limits; absolute commands; not disabled at the disconnect envelope. ParamPID with the October parameters reproduces FixedGainPID bit for bit (scripts/check_m3.py)",
+  "tuning_sets": {
+    "nominal": {
+      "rng_seed": 20261234,
+      "episodes": 40
+    },
+    "loading": {
+      "rng_seed": 20261235,
+      "episodes": 40
+    },
+    "turbulence": {
+      "rng_seed": 20261236,
+      "episodes": 40
+    },
+    "upset": {
+      "rng_seed": 20261237,
+      "episodes": 50
+    }
+  },
+  "validation_sets": {
+    "nominal": {
+      "rng_seed": 20261238,
+      "episodes": 50
+    },
+    "loading": {
+      "rng_seed": 20261239,
+      "episodes": 50
+    },
+    "turbulence": {
+      "rng_seed": 20261240,
+      "episodes": 100
+    },
+    "upset": {
+      "rng_seed": 20261241,
+      "episodes": 50
+    }
+  },
+  "samplers": "NominalCommandSampler, LoadingSampler, TurbulenceSampler (uniform severity), UpsetSampler: the same distributions as the PPO validation and test sets",
+  "feasibility": "a tracking candidate is feasible on a set if, against the October PID on the same episodes, it meets the criteria PPO had to meet: nominal G1-G10 and loading L1-L10 (training/gate._tracking_criteria, absolute bands), turbulence T1-T10 with T5/T6 relative to the October PID (as in m4_robust_v2-v4); plus the PPO selection margins: nominal and loading every episode >= 0.35 g and 91-109 kt; turbulence worst peak <= T5 limit - 0.1 g and every episode at least 2 kt inside the T6 limits",
+  "score": "mean over nominal, loading and turbulence of (bank RMSE + 2 x pitch RMSE), lower is better (the PPO selection score)",
+  "search": {
+    "pid_relaxed": "stage 1: 300 random candidates from the declared ranges; stage 2: 300 local candidates (each parameter of one of the 5 best feasible stage-1 candidates multiplied by exp(N(0, 0.15)), clipped to the range; on/off features flip with probability 0.1). All on the tuning sets. Then the 10 best feasible by tuning score are run on the validation sets; the final one is the best validation score among those feasible on validation. If none is feasible on validation, pid_relaxed is reported as failed and not frozen",
+    "pid_scheduled": "200 candidates around the frozen pid_relaxed: sched_n ~ U(0, 2), k_load ~ U(-3, 3), other parameters x exp(N(0, 0.1)); candidate 0 is pid_relaxed itself with the schedule off. Same feasibility, tuning-then-validation selection as pid_relaxed",
+    "scripted_recovery": "200 random recovery-parameter candidates on the upset tuning set, tracker fixed; objective: most strict successes, then lowest median recovery time, then lowest worst peak load. The 5 best run on the upset validation set; the final one is the best there by the same objective, and it must not trigger in any nominal, loading or turbulence validation episode",
+    "ranges_pid": {
+      "k_phi": [
+        1.0,
+        5.0,
+        "log"
+      ],
+      "k_theta": [
+        1.0,
+        5.0,
+        "log"
+      ],
+      "p_max": [
+        0.4,
+        1.5
+      ],
+      "q_max": [
+        0.15,
+        0.6
+      ],
+      "kp_p": [
+        0.5,
+        4.0,
+        "log"
+      ],
+      "kp_q": [
+        0.5,
+        4.0,
+        "log"
+      ],
+      "ki": [
+        0.05,
+        1.0,
+        "log"
+      ],
+      "kd": [
+        0.0,
+        0.08
+      ],
+      "k_beta": [
+        0.2,
+        1.5
+      ],
+      "k_r": [
+        0.02,
+        0.4,
+        "log"
+      ],
+      "k_v": [
+        0.01,
+        0.08,
+        "log"
+      ],
+      "ki_v": [
+        0.0,
+        0.01
+      ],
+      "pitch_ref_rate_deg_s": [
+        "off with p 0.5",
+        3.0,
+        15.0
+      ],
+      "turn_comp": [
+        "off with p 0.5",
+        0.3,
+        1.2
+      ]
+    },
+    "fixed_pid": "df 0.7, dfn 0.3, integrator limit 0.4, speed-integral limit 30 (October)",
+    "ranges_recovery": {
+      "trig_bank_deg": [
+        50,
+        70
+      ],
+      "unload_bank_deg": [
+        80,
+        110
+      ],
+      "p_rec": [
+        0.6,
+        2.0
+      ],
+      "k_roll": [
+        1.0,
+        5.0
+      ],
+      "kp_p_rec": [
+        0.5,
+        3.0
+      ],
+      "q_rec": [
+        0.2,
+        0.8
+      ],
+      "k_pitch": [
+        0.5,
+        4.0
+      ],
+      "kp_q_rec": [
+        0.5,
+        3.0
+      ],
+      "nz_max": [
+        2.5,
+        3.5
+      ],
+      "k_nz": [
+        0.05,
+        0.5
+      ],
+      "nz_unload": [
+        0.0,
+        1.0
+      ],
+      "exit_tol_deg": [
+        5.0,
+        10.0
+      ],
+      "exit_hold_s": [
+        0.3,
+        2.0
+      ]
+    },
+    "logging": "every trial (parameters, per-family summary, feasibility, score) in runs/m3_tuning/<controller>/trials.jsonl; the frozen parameters in runs/m3_tuning/<controller>/frozen.json"
+  },
+  "locked_test": "after all three are frozen, one assessment each (training/evaluate_m3.py, refuses to run twice) on the existing locked test sets, which no classical tuning touches: nominal gate v9 test (rng 20261213, 50), m4_upset_v1 test (20261221, 100), m4_robust_v2 tests (loading 20261224, turbulence 20261225, 100 each). Reported side by side with the October PID and the recorded PPO results on the same episodes (ppo_v9_s0-2, ppo_m4u_s0-2, ppo_m4r2_s0-2). The PPO gate criteria are also re-applied with the strongest feasible classical controller as the reference, for the record (the PPO verdicts themselves are not changed)",
+  "labelling": "Milestone 3 classical baselines; experimental controllers, not certified procedures",
+  "amendments": [
+    {
+      "when": "2026-11-28, after a harness smoke test on the tuning sets (October PID, the October parameters through ParamPID, 5 random candidates, and the default scripted recovery on the upset tuning set) and before the first tuning run",
+      "change": "pid_relaxed stage 1 also evaluates the October parameters (every feature off) as candidate 0, in addition to the 300 random candidates",
+      "reason": "in the smoke test the October controller itself failed only T8 (throttle at a limit 7.5 % of turbulence decisions, against the 1 % cap PPO had to meet), while all 5 random draws from the wide ranges failed 1-6 criteria; seeding the search with the October parameters lets stage 2 refine from the known reference instead of depending on rare feasible random draws"
+    },
+    {
+      "when": "2026-11-28, after the first full pid_relaxed search (601 trials, runs/m3_tuning/pid_relaxed) found no feasible candidate, before any classical controller was frozen or any locked test was run; approved by the user (\"Make T8 relative\")",
+      "change": "in turbulence, criterion T8 allows the throttle to be at a limit in up to max(1 %, the October PID's own fraction on the same episodes) of decisions; the throttle-variation part (<= 2 x October) is unchanged, and nominal/loading N8/L8 stay absolute (1 %). Applied to classical tuning and validation, and to the Milestone 3 locked-test tables (also when PPO is re-scored against the classical reference, for the record; the recorded PPO verdicts are unchanged). The search is rerun in full as declared, with results in runs/m3_tuning/<controller>_a2; the failed first search is kept",
+      "reason": "T8 failed in 594/601 trials and the October PID itself fails it (throttle at a limit 6.5 % of turbulence tuning decisions): any PID speed loop saturates the throttle in severe gusts, so the declared rule made every controller of this family infeasible. The same relativity was already applied to T5/T6/T9/T10 when turbulence pushes the PID outside the absolute limits. Six first-search trials failed only T8; one of them reached nominal bank 2.89 deg / pitch 0.75 deg on the tuning set (October 4.00 / 1.01) at similar control activity"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "version": "nominal_gate_v10_throttle",
+  "declared": "2026-11-27, after the v9 locked tests (runs/v9_aggregate.json) and a throttle diagnosis on the v9 validation set, before any v10 reward check or training run",
+  "motivation": "v9 passed 2/3; throttle activity (G8: total variation <= 2 x PID) is the binding criterion. On the v9 validation set the selected v9 policies move the throttle 1.0 per episode against the PID's 0.55 (seed 1 reached 1.9 at 2.25M). The extra is not chatter: 38-45% of PPO's throttle variation comes from steps of 0.005-0.03 per decision (PID: about 3%), 60-74% of it falls within 3 s of a command change (PID: 38%), and it reverses direction 12-13 times per episode (PID: 7). The policies make larger speed corrections at every manoeuvre and then take them back. Under v9 the whole throttle rate cost of such an episode is about 8 reward points of about 850, so the reward barely sees it. v10 adds a much stronger throttle rate cost, ramped in with the band costs so that it cannot dominate early learning (the v5/v6 failure mode).",
+  "reward_preset": "v10_throttle (new: v9_reference plus throttle_rate_ramped = ramp x 16 x |throttle change| in normalized units, i.e. 32 per unit of throttle command; with the unramped v2/v8 terms the total throttle rate weight at full strength is 20 per normalized unit (v8/v9: 4). A throttle variation of 0.55 per episode (PID) then costs about 22 and 1.0 about 40; see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim', pitch_reference_rate_deg_s=5.0, obs_pitch_reference=True: new observation contract btd-obs-v3 (the btd-obs-v2 values plus pitch_ref_error; see the env.py docstring). Earlier contracts are unchanged.",
+  "training_changes": "none relative to v9 except the reward: --band-ramp-steps 1500000 (now also ramping throttle_rate_ramped), --pitch-reference-rate 5, learning rate annealed linearly from 3e-4 to 0, 4M decisions, 8 envs, validation every 250k. The faster training code (verification/training_speedup_2026-11-27.md) gives bit-identical results, so v10 differs from v9 only by the reward.",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scoring_convention": "as nominal_gate_v3_load",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {
+    "rng_seed": 20261214,
+    "episodes": 50,
+    "use": "fresh; periodic evaluation, checkpoint selection, gate decision"
+  },
+  "test_set": {
+    "rng_seed": 20261215,
+    "episodes": 50,
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "margin": "on validation: worst peak load <= 1.9 g, worst minimum load >= 0.4 g, and CAS within 91-109 kt in every episode",
+  "eligibility_criteria": "G1-G10",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of G1-G10 and the margin on validation and (b) the immediately preceding validation evaluation of the same run also satisfies all of G1-G10. Among eligible checkpoints, the lowest mean (bank RMSE + 2 x pitch RMSE) is selected. If no checkpoint is eligible, the seed is reported as 'no eligible checkpoint' (a gate failure); its best fallback (max of safety, margin, -score) is still assessed on test for the record but cannot count as a pass.",
+  "multi_seed_decision": "primary outcome = number of seeds (of 3) whose selected checkpoint is eligible AND passes G1-G10 on the locked test. The configuration passes the nominal gate only with 3/3. Cross-seed mean and range are reported for every metric.",
+  "criteria_note": "G1-G10, the margin, eligibility, selection and the multi-seed rule are unchanged from v5-v9",
+  "reward_check": "training/reward_check.py --reward v10_throttle must pass its declared checks (listed in that script's docstring) before any v10 training run",
+  "labelling": "3 training seeds: still a pilot relative to the planned 10-seed study",
+  "amendments": [],
+  "checkpoint_selection_note": "selection is applied to every validation evaluation, including those during the ramp (as declared in v4-v6; the rule is unchanged)",
+  "interpretation": "if throttle variation falls to about 1.5 x PID or less after the ramp while bank/pitch tracking stays near v9 and CAS stays within 91-109 kt, the throttle fix worked; if airspeed starts leaving the band, the throttle cost is too strong relative to the speed terms"
+}

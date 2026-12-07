@@ -1,0 +1,87 @@
+{
+  "controllers": {
+    "ppo_res": {
+      "kind": "ppo",
+      "run": "ppo_res3_s2",
+      "label": "PPO + PID (residual)",
+      "families": [
+        "nominal",
+        "loading",
+        "turbulence"
+      ],
+      "note": "runs/ppo_res3_s2: eligible; passed nominal, mass/CG and turbulence on its locked test (gate m4_residual_v3)"
+    },
+    "ppo_nominal": {
+      "kind": "ppo",
+      "run": "ppo_v9_s1",
+      "label": "PPO (pure, nominal v9)",
+      "families": [
+        "nominal",
+        "loading",
+        "turbulence"
+      ],
+      "note": "runs/ppo_v9_s1: trained on calm nominal flight only"
+    },
+    "ppo_robust": {
+      "kind": "ppo",
+      "run": "ppo_m4r2_s1",
+      "label": "PPO (pure, robust iter. 2)",
+      "families": [
+        "nominal",
+        "loading",
+        "turbulence"
+      ],
+      "note": "runs/ppo_m4r2_s1: passed mass/CG and turbulence vs the October PID (gate m4_robust_v2)"
+    },
+    "ppo_upset": {
+      "kind": "ppo",
+      "run": "ppo_u2_s0",
+      "label": "PPO (pure, upset)",
+      "families": [
+        "upset"
+      ],
+      "note": "runs/ppo_u2_s0: eligible; beat the scripted recovery on its locked test (gate m4_upset_v2)"
+    },
+    "scripted": {
+      "kind": "scripted",
+      "frozen": "runs/m3_tuning/scripted_recovery_a2/frozen.json",
+      "label": "Classical: scripted recovery + PID",
+      "families": [
+        "nominal",
+        "loading",
+        "turbulence",
+        "upset"
+      ],
+      "note": "Milestone 3 strongest classical controller (identical to the October PID inside the envelope)"
+    },
+    "october": {
+      "kind": "october",
+      "label": "Classical: October PID",
+      "families": [
+        "nominal",
+        "loading",
+        "turbulence",
+        "upset"
+      ],
+      "note": "the October 26 fixed-gain cascade (bit-exact reproduction)"
+    }
+  },
+  "defaults": {
+    "nominal": [
+      "ppo_res",
+      "october"
+    ],
+    "loading": [
+      "ppo_res",
+      "october"
+    ],
+    "turbulence": [
+      "ppo_res",
+      "october"
+    ],
+    "upset": [
+      "ppo_upset",
+      "scripted"
+    ]
+  }
+}

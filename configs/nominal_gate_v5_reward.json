@@ -1,0 +1,52 @@
+{
+  "version": "nominal_gate_v5_reward",
+  "declared": "2026-11-26, after the v4 locked tests (runs/v4_aggregate.json) and before any v5 reward check or training run",
+  "motivation": "v4 (v3 reward under a stricter protocol) failed 0/3. Low g below 0.3 g is systematic under the v3 reward: in every seed, minimum g fell as tracking improved (to 0.08 g), and seed 2 crept to 118.5 kt. Seed 1's selected checkpoint was eligible although it failed G1, because v4 eligibility checked only G3-G10. v5 changes the reward (new preset) and closes that eligibility gap; the criteria G1-G10 and the margin are unchanged.",
+  "reward_preset": "v5_load_speed_band (new: v3_smooth_load plus quadratic load-band cost outside 0.6-1.7 g, weight 10, scale 0.2 g; plus quadratic speed-band cost (no saturation at 15 kt, unlike the v1 speed term) beyond +/-5 kt, weight 1, scale 5 kt; each band term capped at 100 per decision; see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim' (btd-obs-v2, unchanged)",
+  "training_changes": "none relative to v4: learning rate annealed linearly from 3e-4 to 0; 4M decisions; 8 envs; validation every 250k",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scoring_convention": "as nominal_gate_v3_load",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {
+    "rng_seed": 20261202,
+    "episodes": 50,
+    "use": "fresh; periodic evaluation, checkpoint selection, gate decision"
+  },
+  "test_set": {
+    "rng_seed": 20261203,
+    "episodes": 50,
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "margin": "on validation: worst peak load <= 1.9 g, worst minimum load >= 0.4 g, and CAS within 91-109 kt in every episode",
+  "eligibility_criteria": "G1-G10",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of G1-G10 and the margin on validation and (b) the immediately preceding validation evaluation of the same run also satisfies all of G1-G10. Among eligible checkpoints, the lowest mean (bank RMSE + 2 x pitch RMSE) is selected. If no checkpoint is eligible, the seed is reported as 'no eligible checkpoint' (a gate failure); its best fallback (max of safety, margin, -score) is still assessed on test for the record but cannot count as a pass.",
+  "multi_seed_decision": "primary outcome = number of seeds (of 3) whose selected checkpoint is eligible AND passes G1-G10 on the locked test. The configuration passes the nominal gate only with 3/3. Cross-seed mean and range are reported for every metric.",
+  "reward_check": "training/reward_check.py --reward v5_load_speed_band must pass its declared checks (listed in that script's docstring) before any v5 training run",
+  "labelling": "3 training seeds: still a pilot relative to the planned 10-seed study",
+  "amendments": [
+    {
+      "when": "2026-11-26, after the first v5 reward check and before any v5 training run",
+      "change": "each v5 band term (load_band, speed_band) capped at 100 per decision (band_cap=100)",
+      "reason": "the first reward check passed every declared check, but the uncapped quadratic scored random actions at about -986,000 per 6 episodes (good flight scores about +500); exploration outliers of that size could inflate VecNormalize's return variance for the whole run. The cap still covers every nominal excursion (load down to about 0 g or up to 2.3 g, speed to +/-21 kt). The first check's output is kept as runs/reward_check_v5_load_speed_band/result_uncapped.json. No v5 PPO result existed when this was changed."
+    }
+  ]
+}

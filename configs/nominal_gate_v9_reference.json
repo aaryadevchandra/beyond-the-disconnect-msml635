@@ -1,0 +1,61 @@
+{
+  "version": "nominal_gate_v9_reference",
+  "declared": "2026-11-27, after the v8 locked tests and the low-g diagnosis (MILESTONE2_REPORT.md, v8 section), before any v9 reward check or training run",
+  "motivation": "v8 passed 1/3. Its remaining systematic failure is low g: every validation dip below 0.4 g followed a pitch command step down of about 9 deg, flown at up to -15 deg/s (min 0.17 g; PID about -5 deg/s, min 0.50 g). At 100 kt staying above ~0.5 g limits the pitch-down rate to roughly 5 deg/s, but the tracking term rewards reaching a step command at once. The reward already ranked these episodes below the PID, yet the policies kept them: exploration had collapsed (elevator std ~0.02 from 1.75M) before the v8 costs reached full strength at 2.5M. v9 therefore (1) scores pitch tracking in the reward against a rate-limited pitch reference (5 deg/s) instead of the raw step, which removes the incentive to pitch at infeasible rates, and (2) returns to the v7 ramp length (1.5M), so the costs are at full strength while the policy can still change.",
+  "reward_preset": "v9_reference (new: v8_targeted with track_pitch_reference=True: both tracking terms score pitch against the rate-limited reference; bank still against the raw command; all cost terms unchanged; see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim', pitch_reference_rate_deg_s=5.0, obs_pitch_reference=True: new observation contract btd-obs-v3 (the btd-obs-v2 values plus pitch_ref_error; see the env.py docstring). Earlier contracts are unchanged.",
+  "pitch_reference_feasibility": "computed before this declaration on 3,000 commands drawn from the nominal sampler (rng 777, not a validation or test set): following the 5 deg/s reference exactly gives pitch RMSE 0.53 deg against the raw commands (95th percentile 1.01); PID test pitch RMSE has been 1.04-1.08 deg, and G2 allows 1.25 x PID",
+  "training_changes": "--band-ramp-steps 1500000 (as v7; v8 used 2.5M) and --pitch-reference-rate 5. Everything else as v7/v8: learning rate annealed linearly from 3e-4 to 0; 4M decisions; 8 envs; validation every 250k.",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scoring_convention": "as nominal_gate_v3_load",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {
+    "rng_seed": 20261212,
+    "episodes": 50,
+    "use": "fresh; periodic evaluation, checkpoint selection, gate decision"
+  },
+  "test_set": {
+    "rng_seed": 20261213,
+    "episodes": 50,
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "margin": "on validation: worst peak load <= 1.9 g, worst minimum load >= 0.4 g, and CAS within 91-109 kt in every episode",
+  "eligibility_criteria": "G1-G10",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of G1-G10 and the margin on validation and (b) the immediately preceding validation evaluation of the same run also satisfies all of G1-G10. Among eligible checkpoints, the lowest mean (bank RMSE + 2 x pitch RMSE) is selected. If no checkpoint is eligible, the seed is reported as 'no eligible checkpoint' (a gate failure); its best fallback (max of safety, margin, -score) is still assessed on test for the record but cannot count as a pass.",
+  "multi_seed_decision": "primary outcome = number of seeds (of 3) whose selected checkpoint is eligible AND passes G1-G10 on the locked test. The configuration passes the nominal gate only with 3/3. Cross-seed mean and range are reported for every metric.",
+  "criteria_note": "G1-G10, the margin, eligibility, selection and the multi-seed rule are unchanged from v5-v8. G1/G2 are still scored against the raw step commands, not the reference.",
+  "reward_check": "training/reward_check.py --reward v9_reference must pass its declared checks (listed in that script's docstring) before any v9 training run (amended twice before training; see amendments)",
+  "labelling": "3 training seeds: still a pilot relative to the planned 10-seed study",
+  "amendments": [
+    {
+      "when": "2026-11-27, after the first v9 reward check and before any v9 training run; approved by the user",
+      "change": "the reward-check dip checks (dips below the PID, and 'dip buys no tracking') use episodes below the G9 floor of 0.3 g instead of below 0.4 g",
+      "reason": "the first check failed 3 of 23 declared checks (kept as runs/reward_check_v9_reference/result_draft1.json). Two failures came from margin-level dips that are not gate violations: ppo_v8_s2 episode 37 (0.39 g) outscored the PID by 2.7 points (pitch-only tracking sums equal, 29.2 vs 29.0), and ppo_v8_s0 episodes 5 and 49 (0.36 and 0.38 g) out-tracked the PID mainly on bank during large bank reversals (bank-only sums 24.8 vs 17.3 and 22.1 vs 11.8; pitch-only 27.9 vs 28.9 and 29.5 vs 28.0). The v5-v8 violation checks used the 0.3 g floor. In the gate-violating dips (0.17-0.25 g) both checks pass, and there the aggressive pitch-down's tracking advantage over the PID reversed from about +3 (v8) to about -1.8 (v9). This loosens the check after seeing results; it is reported as such."
+    },
+    {
+      "when": "2026-11-27, same time",
+      "change": "the check that ppo_v8_s1 (selected) scores above the PID is reported only",
+      "reason": "it fails identically under the v8 reward (783 vs 827; v9: 786 vs 830): that policy's pitch tracking is worse than the PID's, so it never tested whether the v9 reward rewards timidity. The anti-timidity checks that remain are ppo_v7_s0 (good in-band tracker) above the PID, and the v5 timid policies below the PID; both pass."
+    }
+  ],
+  "checkpoint_selection_note": "selection is applied to every validation evaluation, including those during the ramp (as declared in v4-v6; the rule is unchanged)",
+  "interpretation": "if validation minimum load stays >= 0.4 g at late checkpoints while bank tracking stays near v7/v8 and pitch RMSE stays within G2, the reference removed the low-g incentive; if pitch RMSE rises to the G2 limit, the policy follows the reference too loosely; if dips persist, the cause is not the tracking incentive"
+}

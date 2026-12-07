@@ -1,0 +1,46 @@
+{
+  "controller": "scripted_recovery",
+  "tracker_name": "pid_relaxed",
+  "tracker": {
+    "k_phi": 1.8,
+    "k_theta": 1.8,
+    "p_max": 0.6,
+    "q_max": 0.25,
+    "kp_p": 1.5,
+    "kp_q": 1.2,
+    "ki": 0.25,
+    "kd": 0.015,
+    "k_beta": 0.6,
+    "k_r": 0.08,
+    "k_v": 0.025,
+    "ki_v": 0.003,
+    "pitch_ref_rate_deg_s": 0.0,
+    "turn_comp": 0.0
+  },
+  "rec": {
+    "trig_bank_deg": 62.7522867202664,
+    "unload_bank_deg": 99.79467959789098,
+    "p_rec": 1.8834166026544765,
+    "k_roll": 4.940708659362484,
+    "kp_p_rec": 2.540933442313554,
+    "q_rec": 0.6899479868239593,
+    "k_pitch": 3.6376073639708055,
+    "kp_q_rec": 1.256543434306197,
+    "nz_max": 3.296899642867411,
+    "k_nz": 0.4311425082408387,
+    "nz_unload": 0.5260408885391955,
+    "exit_tol_deg": 9.592923758170006,
+    "exit_hold_s": 1.438710071191384
+  },
+  "trial": 14,
+  "validation": {
+    "trial": 14,
+    "strict": 50,
+    "n": 50,
+    "completed": 50,
+    "median_recovery_s": 6.554166666666667,
+    "worst_peak_g": 3.2648548007558147,
+    "stall_s": 0.0
+  },
+  "frozen": "2026-11-28 12:07:51"
+}

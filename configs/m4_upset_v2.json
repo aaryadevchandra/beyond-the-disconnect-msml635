@@ -1,0 +1,51 @@
+{
+  "version": "m4_upset_v2",
+  "kind": "m4_upset",
+  "motivation": "At the user's request ('make ppo beat it on all scenarios'; win rule chosen by the user: all gate rules, 3/3 seeds, against the strongest classical controller, with better tracking: for upsets, at least as many strict recoveries plus faster recovery or lower attitude error). The Milestone 3 scripted recovery reached 100/100 strict recoveries on the m4_upset_v1 test (median 6.74 s, peak 3.44 g); the u1 PPO policies 100/100/99 (median 6.70-6.99 s, peaks 3.78-3.92 g). Pure PPO (the user chose residual PPO only for mass/CG and turbulence).",
+  "reward_preset": "u2_upset (new): u1_upset plus 0.5 per decision while bank or pitch is > 10 deg from level, and soft load cost 20 x (peak - 3.2 g)+",
+  "env_options": "initial_prev_action='trim' (btd-obs-v2; no pitch reference: the target is level throughout)",
+  "training_changes": "--sampler upset (UpsetSampler); no band ramp; learning rate linear to 0; 4M decisions; 8 envs; validation every 250k",
+  "scenario_distribution": "UpsetSampler: the recorded upset distribution (bank sign random, |bank| U(90,135), pitch U(-35,35), 100 kt)",
+  "validation_set": {
+    "families": {
+      "upset": {
+        "rng_seed": 20261260,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; periodic evaluation and checkpoint selection"
+  },
+  "test_set": {
+    "families": {
+      "upset": {
+        "rng_seed": 20261261,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "gate": {
+    "U1_strict_success": "number of strict successes >= the PID's on the same episodes (strict success: 5 s continuously within +/-10 deg bank and pitch, no stall warning or hysteresis, peak load <= 3.8 g, episode completed)",
+    "U2_no_terminations": "every episode completes (no ground contact, nonfinite state or simulator failure)",
+    "U3_attainment": "number of episodes reaching the 5 s attitude dwell >= the PID's",
+    "U4_better": "median recovery time below the reference's, or bank RMSE + 2 x pitch RMSE below the reference's, on the same episodes"
+  },
+  "reported": "peak/minimum load, recovery time, altitude loss, speed range, per-episode success table against the PID",
+  "selection_score": "-(strict successes) + median recovery time / 1000 (most successes first, then faster)",
+  "multi_seed_decision": "a seed passes if its selected checkpoint is eligible and passes U1-U4 on the locked test; PPO beats the reference only with 3/3 seeds",
+  "reward_check": "training/reward_check_m4.py --gate m4_upset_v2 (rng 799, 50 upset episodes), declared before it runs: U1 October PID > trim hold > random; U2 the October PID's strict successes score above its failures (if any); U3 random actions above -100,000 per episode; U4 the scripted recovery's mean return above the October PID's",
+  "declared": "2026-11-28, before the m4_upset_v2 reward check and before any m4_upset_v2 training run",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "reference_controller": "the frozen Milestone 3 scripted recovery (runs/m3_tuning/scripted_recovery_a2/frozen.json), on identical scenario instances",
+  "eligibility_criteria": "G1-G10",
+  "eligibility_note": "'G1-G10' selects the code path that requires every criterion of this gate (training/gate.py select())",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of this gate's criteria on validation (every family in the validation set) and (b) the immediately preceding validation evaluation of the same run also satisfies all of them. Among eligible checkpoints, the lowest selection score is selected. If none is eligible, the seed is reported as 'no eligible checkpoint' (a failure); its fallback (max of safety, -score) is still assessed on test for the record but cannot count as a pass.",
+  "labelling": "Milestone 4 pilot, 3 training seeds, compressed to one evening at the user's request; not the planned 10-seed study",
+  "amendments": [],
+  "reference_policy": "scripted_recovery_a2",
+  "upset_win": true
+}

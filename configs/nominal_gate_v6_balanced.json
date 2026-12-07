@@ -1,0 +1,57 @@
+{
+  "version": "nominal_gate_v6_balanced",
+  "declared": "2026-11-26, after the v5 locked tests (runs/v5_aggregate.json) and before any v6 reward check or training run",
+  "motivation": "v4 (v3 reward) tracked well but dipped below 0.3 g and crept to 118 kt; v5 (strong quadratic band costs capped at 100) removed the dips but all three seeds settled on banking about a quarter of the command (test bank RMSE 11.5-13.2 deg vs PID 4.79). v6 aims between them: much milder band costs (cap 10) and a wide tracking term that keeps a pull toward the command at large errors. Criteria G1-G10, margin, eligibility (G1-G10) and training are unchanged from v5.",
+  "reward_preset": "v6_balanced (new: v3_smooth_load plus load band 0.45-1.8 g, weight 6, scale 0.1 g; speed band beyond +/-6 kt, weight 1, scale 5 kt; each band term capped at 30 per decision; plus wide tracking 0.5 x exp(-(e_bank/30 deg)^2 - (e_pitch/15 deg)^2); see beyond_disconnect/env.py)",
+  "env_options": "initial_prev_action='trim' (btd-obs-v2, unchanged)",
+  "training_changes": "none relative to v4/v5: learning rate annealed linearly from 3e-4 to 0; 4M decisions; 8 envs; validation every 250k",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scoring_convention": "as nominal_gate_v3_load",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {
+    "rng_seed": 20261204,
+    "episodes": 50,
+    "use": "fresh; periodic evaluation, checkpoint selection, gate decision"
+  },
+  "test_set": {
+    "rng_seed": 20261205,
+    "episodes": 50,
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit for <= 1% of decisions on average",
+    "G9_load_band": "every episode: peak load <= 2.0 g and minimum load >= 0.3 g",
+    "G10_speed_band": "CAS within 90-110 kt in every episode"
+  },
+  "margin": "on validation: worst peak load <= 1.9 g, worst minimum load >= 0.4 g, and CAS within 91-109 kt in every episode",
+  "eligibility_criteria": "G1-G10",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of G1-G10 and the margin on validation and (b) the immediately preceding validation evaluation of the same run also satisfies all of G1-G10. Among eligible checkpoints, the lowest mean (bank RMSE + 2 x pitch RMSE) is selected. If no checkpoint is eligible, the seed is reported as 'no eligible checkpoint' (a gate failure); its best fallback (max of safety, margin, -score) is still assessed on test for the record but cannot count as a pass.",
+  "multi_seed_decision": "primary outcome = number of seeds (of 3) whose selected checkpoint is eligible AND passes G1-G10 on the locked test. The configuration passes the nominal gate only with 3/3. Cross-seed mean and range are reported for every metric.",
+  "reward_check": "training/reward_check.py --reward v6_balanced must pass its declared checks (listed in that script's docstring) before any v6 training run",
+  "labelling": "3 training seeds: still a pilot relative to the planned 10-seed study",
+  "amendments": [
+    {
+      "when": "2026-11-26, after the first v6 reward check and before any v6 training run",
+      "change": "v6 preset parameters changed from (load band 0.5-1.8 g, weight 2, scale 0.2 g; speed deadband 6 kt; cap 10) to (load band 0.45-1.8 g, weight 5, scale 0.1 g; speed deadband 7 kt; cap 30); (draft 2) the reward check's random-return bound changed from > -10,000 to >= 0.5 x v5's random return (-32,052.8)",
+      "reason": "the first v6 check failed 3 of 13 declared checks: v4 seed 0's three low-g validation episodes still outscored the PID (+20 to +41) and one of seed 2's 18 out-of-band episodes did (+13), so the draft load cost did not outweigh the tracking gain of a dip; and random actions scored -13,372, against a -10,000 bound that had been set below v3's own random score (-7,062, mostly v3's uncapped load_soft term, which v6 inherits). The new load band leaves 0.45-0.6 g free (v5 charged from 0.6 g, possibly the cause of v5's timidity) and rises steeply below. The first check's output is kept as runs/reward_check_v6_balanced/result_draft1.json. No v6 PPO result existed when this was changed."
+    },
+    {
+      "when": "2026-11-26, after the second v6 reward check and before any v6 training run",
+      "change": "load band weight 5 -> 6; speed band deadband 7 -> 6 kt and weight 0.5 -> 1 (draft 3, the preset trained)",
+      "reason": "the draft-2 check passed 11 of 13 checks; three borderline violating episodes still outscored the PID: v4 seed 0 episode 15 (minimum 0.294 g, +2.8) and v4 seed 2 episodes 3 and 46 (110.8 and 110.6 kt, +5.9 and +21.5). Draft 2's output is kept as runs/reward_check_v6_balanced/result_draft2.json. No v6 PPO result existed when this was changed."
+    }
+  ]
+}

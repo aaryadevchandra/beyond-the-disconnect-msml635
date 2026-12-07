@@ -1,0 +1,2 @@
+# Store every file byte-for-byte (no line-ending conversion) so the evidence SHA-256 hashes hold on any checkout
+* -text

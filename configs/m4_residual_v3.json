@@ -1,0 +1,76 @@
+{
+  "version": "m4_residual_v3",
+  "kind": "m4_residual",
+  "declared": "2026-11-28, after the m4_residual_v2 locked tests and before the m4_residual_v3 reward check or any v3 training run",
+  "motivation": "Third residual iteration toward the user's goal. m4_residual_v2: seed 1 eligible and passed nominal, loading and turbulence on test; every seed tracked better than the PID in 98-100/100 test episodes per family. Seed 0 was never eligible (validation airspeed margin, ~142 kt against 140.4) and failed one test turbulence episode at 4.23 g (T5/T9); seed 2 was never eligible (stall-warning time above the PID's on validation, T4/T5) and missed T6 on test by 0.2 kt (154.6 kt).",
+  "controller": "residual PPO: command = clip(October PID command + (0.3, 0.3, 0.3, 0.2) x a), a in [-1, 1]^4 from the policy; env options residual_base='october', residual_scale=[0.3, 0.3, 0.3, 0.2]; observation btd-obs-r1 (btd-obs-v3 plus the PID's command); residual_rate_units='command'",
+  "reference_controller": "the strongest classical tracking controller of Milestone 3, which is the October PID (FixedGainPID; the M3 relaxed and scheduled searches froze its settings), on identical scenario instances",
+  "reward_preset": "res3_robust (new): res2_robust with, in turbulence episodes, airspeed-tail weight 2 (res2: 1) and stall cost 10 (res2: 5)",
+  "env_options": "initial_prev_action='trim', pitch_reference_rate_deg_s=5.0, obs_pitch_reference=True, residual_base='october', residual_scale=[0.3, 0.3, 0.3, 0.2], residual_rate_units='command'",
+  "training_changes": "sampler robust2 (nominal 1/5, loading 2/5, turbulence 2/5), band ramp 1.5M, learning rate linear to 0, 4M decisions, 8 envs, validation every 250k; network 64x64",
+  "validation_set": {
+    "families": {
+      "nominal": {
+        "rng_seed": 20261254,
+        "episodes": 50
+      },
+      "loading": {
+        "rng_seed": 20261255,
+        "episodes": 50
+      },
+      "turbulence": {
+        "rng_seed": 20261256,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; periodic evaluation and checkpoint selection"
+  },
+  "test_set": {
+    "families": {
+      "nominal": {
+        "rng_seed": 20261257,
+        "episodes": 100
+      },
+      "loading": {
+        "rng_seed": 20261258,
+        "episodes": 100
+      },
+      "turbulence": {
+        "rng_seed": 20261259,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "gate": {
+    "nominal_N1_N10": "the nominal G1-G10 (as in nominal gates v4-v10) against the reference on the same episodes",
+    "loading_L1_L10": "the nominal G1-G10 definitions applied to the loading episodes against the PID on the same episodes: bank and pitch RMSE <= 1.25 x PID; every episode completes; stall time <= PID; peak <= 3.8 g and outside-envelope time <= PID; CAS 85-115 kt; total control variation <= 1.5 x PID; throttle variation <= 2 x PID and at a limit <= 1 %; every episode 0.3-2.0 g; every episode 90-110 kt",
+    "turbulence_T1_T10": "unchanged from m4_robust_v2: the nominal G1-G10 against the PID on the same episodes, with T5 peak <= max(3.8, PID worst peak + 0.2) g and outside-envelope time <= PID, T6 CAS within [min(85, PID min - 2), max(115, PID max + 2)] kt, T9 load within [min(0.3, PID worst min - 0.1), max(2.0, PID worst peak + 0.2)] g, T10 CAS within [min(90, PID min - 2), max(110, PID max + 2)] kt; T8 stays absolute (throttle at a limit <= 1 %), as for every earlier PPO gate",
+    "tracking_win": "N0/L0/T0: bank RMSE + 2 x pitch RMSE strictly below the reference's on the same episodes (the user's win rule: pass every rule AND track better)"
+  },
+  "tracking_win": true,
+  "turbulence_T5_T6_relative": true,
+  "m4_margin": {
+    "loading_min_g": 0.35,
+    "loading_cas_kt": [
+      91.0,
+      109.0
+    ],
+    "turbulence_peak_g_below_T5": 0.1,
+    "turbulence_cas_kt_inside_T6": 2.0
+  },
+  "margin": "selection margin on validation, required of the eligible checkpoint: nominal and loading every episode >= 0.35 g and 91-109 kt; turbulence worst peak <= the T5 limit - 0.1 g and every episode at least 2 kt inside the T6 limits",
+  "selection_score": "mean over the three families of (bank RMSE + 2 x pitch RMSE)",
+  "multi_seed_decision": "reported per family: a seed passes a family if its selected checkpoint is eligible and passes all of that family's criteria (including the tracking win) on the locked test. PPO is said to beat the classical controller in a family only with 3/3 seeds.",
+  "reward_check": "training/reward_check_m4.py --gate m4_residual_v3 on its own check episodes (rng 796 nominal, 797 loading, 798 turbulence; 100 each), in residual mode, declared before it runs:  R1 per family: mean return zero residual (= the PID) > uniform random residual;  R2 per family: the zero residual's outcome costs (load_soft + load_band + speed_band + speed_edge + gust_load) <= 2 % of its return on nominal and loading and <= 5 % on turbulence;  R3 per family: Gaussian residual noise (sigma 0.1) scores below the zero residual (smoothness is rewarded)",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "eligibility_criteria": "G1-G10",
+  "eligibility_note": "'G1-G10' selects the code path that requires every criterion of this gate, including the tracking win; margin_ok carries the m4_margin",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of this gate's criteria on validation (every family in the validation set) and (b) the immediately preceding validation evaluation of the same run also satisfies all of them. Among eligible checkpoints, the lowest selection score is selected. If none is eligible, the seed is reported as 'no eligible checkpoint' (a failure); its fallback (max of safety, -score) is still assessed on test for the record but cannot count as a pass.",
+  "labelling": "hybrid PPO + PID controller (residual RL), 3 training seeds; pilot, not the planned 10-seed study",
+  "amendments": []
+}

@@ -1,0 +1,221 @@
+{
+  "runs": [
+    "ppo_res3_s0",
+    "ppo_res3_s1",
+    "ppo_res3_s2"
+  ],
+  "families": {
+    "nominal": {
+      "seeds_passing": 3,
+      "n_seeds": 3,
+      "per_seed": {
+        "ppo_res3_s0": {
+          "selection_status": "eligible",
+          "selected": 4000000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.7394340451601873,
+            "pitch_rmse_deg": 0.8181568465189157,
+            "worst_peak_g": 1.6144056305349785,
+            "worst_min_g": 0.42263946512252354,
+            "min_cas_kt": 96.56212907022952,
+            "max_cas_kt": 105.50609016577306,
+            "tv_throttle": 0.5980570623834643,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s1": {
+          "selection_status": "eligible",
+          "selected": 2750000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.9326908425706795,
+            "pitch_rmse_deg": 0.8430093014431936,
+            "worst_peak_g": 1.636607162944186,
+            "worst_min_g": 0.43338901150999115,
+            "min_cas_kt": 95.20941655360902,
+            "max_cas_kt": 105.19889981133437,
+            "tv_throttle": 0.6448503834114915,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s2": {
+          "selection_status": "eligible",
+          "selected": 2250000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.757076456944799,
+            "pitch_rmse_deg": 0.8177237135079818,
+            "worst_peak_g": 1.7139161585267957,
+            "worst_min_g": 0.4055771694811329,
+            "min_cas_kt": 94.90327686820771,
+            "max_cas_kt": 106.0498392256686,
+            "tv_throttle": 0.6984657630693899,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        }
+      },
+      "configuration_passes": true
+    },
+    "loading": {
+      "seeds_passing": 3,
+      "n_seeds": 3,
+      "per_seed": {
+        "ppo_res3_s0": {
+          "selection_status": "eligible",
+          "selected": 4000000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.6124320437943704,
+            "pitch_rmse_deg": 0.8387266925627856,
+            "worst_peak_g": 1.7138491589546432,
+            "worst_min_g": 0.44189872065278435,
+            "min_cas_kt": 95.64927254158977,
+            "max_cas_kt": 105.98409257324255,
+            "tv_throttle": 0.6436551023314222,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s1": {
+          "selection_status": "eligible",
+          "selected": 2750000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.8069653356446183,
+            "pitch_rmse_deg": 0.8663658060224683,
+            "worst_peak_g": 1.741739479006828,
+            "worst_min_g": 0.48322842875355343,
+            "min_cas_kt": 95.48941986561854,
+            "max_cas_kt": 106.1374332402206,
+            "tv_throttle": 0.6755874346211884,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s2": {
+          "selection_status": "eligible",
+          "selected": 2250000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.6313554708380225,
+            "pitch_rmse_deg": 0.8237633221281098,
+            "worst_peak_g": 1.772548302783712,
+            "worst_min_g": 0.42101031903367553,
+            "min_cas_kt": 94.4937412518783,
+            "max_cas_kt": 106.33049080902725,
+            "tv_throttle": 0.7299371806001242,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        }
+      },
+      "configuration_passes": true
+    },
+    "turbulence": {
+      "seeds_passing": 2,
+      "n_seeds": 3,
+      "per_seed": {
+        "ppo_res3_s0": {
+          "selection_status": "eligible",
+          "selected": 4000000,
+          "family_passed_test": false,
+          "counts_as_pass": false,
+          "failed": [
+            "T8_throttle"
+          ],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.5423093413684694,
+            "pitch_rmse_deg": 1.1237798647988542,
+            "worst_peak_g": 4.122969124637713,
+            "worst_min_g": -0.7998806214216938,
+            "min_cas_kt": 49.68610753838063,
+            "max_cas_kt": 140.59045882674093,
+            "tv_throttle": 5.979799832251453,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s1": {
+          "selection_status": "eligible",
+          "selected": 2750000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.745041368100727,
+            "pitch_rmse_deg": 1.0791562644426766,
+            "worst_peak_g": 4.022650861753091,
+            "worst_min_g": -0.8588709417320032,
+            "min_cas_kt": 50.65821211753461,
+            "max_cas_kt": 139.85098864485335,
+            "tv_throttle": 5.352078533292317,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        },
+        "ppo_res3_s2": {
+          "selection_status": "eligible",
+          "selected": 2250000,
+          "family_passed_test": true,
+          "counts_as_pass": true,
+          "failed": [],
+          "ppo": {
+            "n": 100,
+            "completed": 100,
+            "roll_rmse_deg": 3.5511817097554466,
+            "pitch_rmse_deg": 1.0922763841661636,
+            "worst_peak_g": 4.1344833945523245,
+            "worst_min_g": -0.7864515055854202,
+            "min_cas_kt": 50.79129769136211,
+            "max_cas_kt": 141.39530345546078,
+            "tv_throttle": 5.186523110828087,
+            "strict_successes": 0,
+            "attained": 100,
+            "median_recovery_s": 5.0
+          }
+        }
+      },
+      "configuration_passes": false
+    }
+  }
+}

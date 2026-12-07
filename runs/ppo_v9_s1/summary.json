@@ -1,0 +1,58 @@
+{
+  "total_timesteps": 4005888,
+  "total_decisions": 4005888,
+  "simulated_hours": 111.27,
+  "elapsed_s": 772.1,
+  "decisions_per_s": 5188.6,
+  "selected": {
+    "timesteps": 3750000,
+    "elapsed_s": 723.0,
+    "checkpoint": "runs\\ppo_v9_s1\\checkpoints\\ckpt_03750000.zip",
+    "summary": {
+      "roll_rmse_deg": 2.9630474466798713,
+      "pitch_rmse_deg": 0.7920243360381295,
+      "episode_return": 559.3139505431714,
+      "peak_g": 1.366268061973073,
+      "stall_s": 0.0,
+      "outside_envelope_s": 0.0,
+      "max_altitude_loss_ft": 94.47392771042884,
+      "action_total_variation": 9.603094159672036,
+      "surface_saturation_fraction": 0.0009333333333333332,
+      "tv_aileron": 6.029961733054369,
+      "tv_elevator": 0.7968109620641917,
+      "tv_rudder": 1.901196823194623,
+      "tv_throttle": 0.8751246413588524,
+      "throttle_at_limit_fraction": 0.004333333333333333,
+      "max_roll_rate_deg_s": 60.6910057255625,
+      "n": 50,
+      "completed": 50,
+      "worst_peak_g": 1.596328797664098,
+      "total_stall_s": 0.0,
+      "total_outside_envelope_s": 0.0,
+      "min_cas_kt": 98.5086569862263,
+      "max_cas_kt": 105.76708154613726
+    },
+    "gate": {
+      "criteria": {
+        "G1_bank_rmse": true,
+        "G2_pitch_rmse": true,
+        "G3_no_terminations": true,
+        "G4_stall": true,
+        "G5_load_and_envelope": true,
+        "G6_speed": true,
+        "G7_total_effort": true,
+        "G8_throttle": true,
+        "G9_load_band": true,
+        "G10_speed_band": true
+      },
+      "safety_ok": true,
+      "margin_ok": true,
+      "passed": true,
+      "worst_min_g": 0.4580564817714659,
+      "selection_score": 4.54709611875613
+    }
+  },
+  "selection_status": "no_eligible_checkpoint",
+  "selected_reload_reproduces_validation": true,
+  "finished": "2026-11-27 16:08:08"
+}

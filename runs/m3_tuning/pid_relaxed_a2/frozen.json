@@ -1,0 +1,70 @@
+{
+  "controller": "pid_relaxed",
+  "params": {
+    "k_phi": 1.8,
+    "k_theta": 1.8,
+    "p_max": 0.6,
+    "q_max": 0.25,
+    "kp_p": 1.5,
+    "kp_q": 1.2,
+    "ki": 0.25,
+    "kd": 0.015,
+    "k_beta": 0.6,
+    "k_r": 0.08,
+    "k_v": 0.025,
+    "ki_v": 0.003,
+    "pitch_ref_rate_deg_s": 0.0,
+    "turn_comp": 0.0
+  },
+  "trial": 0,
+  "validation": {
+    "trial": 0,
+    "tuning_score": 6.736593520878287,
+    "feasible": true,
+    "fails": [],
+    "margin_ok": true,
+    "score": 6.75303740510378,
+    "families": {
+      "nominal": {
+        "roll_rmse_deg": 4.336513138228798,
+        "pitch_rmse_deg": 1.0959549570473208,
+        "worst_peak_g": 1.620614335841519,
+        "worst_min_g": 0.5330686089971184,
+        "min_cas_kt": 93.20752122649519,
+        "max_cas_kt": 107.83496935553049,
+        "action_total_variation": 14.591481612184788,
+        "tv_throttle": 0.6500527712707967,
+        "throttle_at_limit_fraction": 0.0,
+        "completed": 50,
+        "n": 50
+      },
+      "loading": {
+        "roll_rmse_deg": 4.036082276777904,
+        "pitch_rmse_deg": 1.0241135555253942,
+        "worst_peak_g": 1.565743814814458,
+        "worst_min_g": 0.5442542109234597,
+        "min_cas_kt": 93.31539177974233,
+        "max_cas_kt": 106.27111378848166,
+        "action_total_variation": 13.053233047605401,
+        "tv_throttle": 0.6094598558221128,
+        "throttle_at_limit_fraction": 0.0,
+        "completed": 50,
+        "n": 50
+      },
+      "turbulence": {
+        "roll_rmse_deg": 4.485323600696287,
+        "pitch_rmse_deg": 1.5805280872314602,
+        "worst_peak_g": 3.973161559148932,
+        "worst_min_g": -0.8830821921137567,
+        "min_cas_kt": 60.29822528742656,
+        "max_cas_kt": 150.10200478329105,
+        "action_total_variation": 67.89998689517456,
+        "tv_throttle": 10.262814921744047,
+        "throttle_at_limit_fraction": 0.05201666666666666,
+        "completed": 100,
+        "n": 100
+      }
+    }
+  },
+  "frozen": "2026-11-28 11:59:02"
+}

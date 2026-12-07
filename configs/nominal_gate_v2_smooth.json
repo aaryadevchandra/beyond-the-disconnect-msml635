@@ -1,0 +1,25 @@
+{
+  "version": "nominal_gate_v2_smooth",
+  "declared": "2026-11-26, after the v1 pilot (runs/ppo_nominal_s0) and before any v2_smooth training run",
+  "motivation": "the v1 pilot passed nominal_gate_v1 but moved rudder ~20x and throttle ~15x as much as the PID, with ~2x roll rate and higher loads; v2 asks whether PPO can stay within 25% of PID tracking while using comparable control effort",
+  "scoring_convention": "beyond_disconnect.evaluation.robustness_metrics plus training/common.evaluate effort metrics (command total variation per actuator in command units: surfaces [-1,1], throttle [0,1])",
+  "scenario_distribution": "unchanged from nominal_gate_v1",
+  "training_scenarios": "drawn from each training env's np_random; never the sets below",
+  "validation_set": {"rng_seed": 20261126, "episodes": 20, "use": "same validation set as v1: periodic evaluation, checkpoint selection, gate decision"},
+  "test_set": {"rng_seed": 20261128, "episodes": 50, "use": "fresh set (the v1 test set has been seen); one locked assessment after selection is final"},
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "gate": {
+    "G1_bank_rmse": "mean bank RMSE <= 1.25 x PID",
+    "G2_pitch_rmse": "mean pitch RMSE <= 1.25 x PID",
+    "G3_no_terminations": "every episode completes",
+    "G4_stall": "total stall time <= PID total",
+    "G5_load_and_envelope": "every episode peak load <= 3.8 g and total outside-envelope time <= PID total",
+    "G6_speed": "CAS within 85-115 kt in every episode",
+    "G7_total_effort": "mean summed command total variation (all four actuators) <= 1.5 x PID",
+    "G8_throttle": "mean throttle total variation <= 2 x PID, and throttle at a limit (<=0.001 or >=0.999) for <= 1% of decisions on average",
+    "G9_load_ceiling": "worst-episode peak load <= 2.0 g"
+  },
+  "checkpoint_selection": "among periodic validation evaluations, the checkpoint satisfying G3-G9 with the lowest mean (bank RMSE + 2 x pitch RMSE); if none satisfies G3-G9, lowest score is selected and the gate is reported as failed",
+  "reward_preset": "v2_smooth (beyond_disconnect.env.SMOOTH_REWARD_V2)",
+  "labelling": "single training seed: pilot result"
+}

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beyond the Disconnect — live demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --mute:#8b949e; --a:#4fc3f7; --b:#ffb74d; --tgt:#e040fb;
+          --bad:#ff5252; --ok:#69f0ae; --sky:#2b6cb0; --ground:#8d5a2b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:.2px; }
+  .sub { color:var(--mute); font-size:13px; margin-top:2px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:end; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .ctl { display:flex; flex-direction:column; gap:4px; }
+  .ctl label { color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.6px; }
+  select, input, button { background:#0d1117; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font:inherit; }
+  input[type=number] { width:90px; } input[type=range] { padding:0; width:110px; }
+  button { cursor:pointer; } button.primary { background:#238636; border-color:#2ea043; font-weight:600; padding:7px 16px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:14px 20px 0; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; position:relative; }
+  .ptitle { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .ptitle b { font-size:15px; } .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:0; }
+  .chip { font-size:11px; font-weight:700; padding:3px 8px; border-radius:20px; letter-spacing:.4px; }
+  .chip.in { background:#0f3d24; color:var(--ok); } .chip.out { background:#4a1414; color:var(--bad); }
+  .cockpit { display:grid; grid-template-columns:280px 1fr; gap:14px; align-items:center; }
+  canvas.adi { width:280px; height:280px; border-radius:50%; background:#000; box-shadow:0 0 0 3px #222, 0 0 0 5px #444; }
+  .readouts { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; }
+  .ro { background:#0d1117; border:1px solid var(--line); border-radius:7px; padding:6px 9px; }
+  .ro .k { color:var(--mute); font-size:11px; } .ro .v { font-size:19px; font-variant-numeric:tabular-nums; font-weight:600; }
+  .ro .v small { font-size:12px; color:var(--mute); font-weight:400; }
+  .bars { grid-column:1 / span 2; display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:4px; }
+  .bar { font-size:11px; color:var(--mute); } .bar .track { height:7px; background:#0d1117; border:1px solid var(--line); border-radius:4px; position:relative; margin-top:3px; }
+  .bar .fill { position:absolute; top:0; bottom:0; border-radius:3px; }
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:14px 20px; }
+  .chart { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px 4px; }
+  .chart .ct { color:var(--mute); font-size:12px; margin-bottom:2px; display:flex; justify-content:space-between; }
+  .chart canvas { width:100%; height:170px; display:block; }
+  .legend span { margin-left:12px; } .legend i { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:5px; }
+  .summary { padding:0 20px 20px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; color:var(--mute); } tr:last-child td { border-bottom:none; }
+  td.win { color:var(--ok); font-weight:650; }
+  .scen { color:var(--mute); padding:8px 20px 0; font-size:13px; } .scen b { color:var(--text); }
+  .err { color:var(--bad); padding:8px 20px; }
+  .timebar { display:flex; align-items:center; gap:10px; padding:10px 20px 0; } .timebar input { flex:1; width:auto; }
+  .tclock { font-variant-numeric:tabular-nums; min-width:84px; color:var(--mute); }
+  .note { color:var(--mute); font-size:12px; padding:0 20px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Beyond the Disconnect — RL vs classical flight control, live</h1>
+  <div class="sub">Cessna 172P in JSBSim (120 Hz physics, 10 Hz control). Each run is simulated fresh on this machine with the frozen controllers from the study, then played back in real time.</div>
+</header>
+
+<div class="controls">
+  <div class="ctl"><label>Scenario</label>
+    <select id="family">
+      <option value="nominal">Normal flight (calm)</option>
+      <option value="loading">Mass / CG change</option>
+      <option value="turbulence">Turbulence</option>
+      <option value="upset">Upset recovery</option>
+    </select></div>
+  <div class="ctl" id="sevBox"><label>Turbulence severity <span id="sevVal">6</span></label><input type="range" id="severity" min="0" max="7" value="6"></div>
+  <div class="ctl"><label>Episode seed</label><div style="display:flex;gap:6px"><input type="number" id="seed" value="7"><button id="dice" title="random episode">🎲</button></div></div>
+  <div class="ctl"><label><span class="swatch" style="background:var(--a)"></span>Controller A</label><select id="ca"></select></div>
+  <div class="ctl"><label><span class="swatch" style="background:var(--b)"></span>Controller B</label><select id="cb"></select></div>
+  <div class="ctl"><label>Speed</label><select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+  <div class="ctl"><label>&nbsp;</label><button class="primary" id="fly">✈ Fly</button></div>
+  <div class="ctl"><label>&nbsp;</label><button id="pause">⏸ Pause</button></div>
+</div>
+<div class="scen" id="scen">Pick a scenario and press Fly.</div>
+<div class="err" id="err"></div>
+
+<div class="row">
+  <div class="panel" id="pA"></div>
+  <div class="panel" id="pB"></div>
+</div>
+<div class="timebar"><span class="tclock" id="clock">t = 0.0 s</span><input type="range" id="scrub" min="0" max="599" value="0"></div>
+
+<div class="charts">
+  <div class="chart"><div class="ct"><span>Bank angle (deg)</span><span class="legend"><span><i style="background:var(--tgt)"></i>target</span><span><i style="background:var(--a)"></i>A</span><span><i style="background:var(--b)"></i>B</span></span></div><canvas id="cBank"></canvas></div>
+  <div class="chart"><div class="ct"><span>Pitch angle (deg)</span><span class="legend"><span><i style="background:var(--tgt)"></i>target</span></span></div><canvas id="cPitch"></canvas></div>
+  <div class="chart"><div class="ct"><span>Load factor (g) — strict limit 3.8 g</span></div><canvas id="cG"></canvas></div>
+  <div class="chart"><div class="ct"><span>Airspeed (kt CAS)</span></div><canvas id="cCas"></canvas></div>
+</div>
+<div class="summary" id="summary"></div>
+<div class="note">Envelope (where the experimental autopilot would disconnect): |bank| &gt; 45°, pitch &gt; +25° or &lt; −20°, or stall warning. Controllers stay active beyond it. "PPO + PID (residual)" is a hybrid: PPO adds a bounded correction to the PID's command.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let CFG = null, RUN = null, idx = 0, playing = false, last = null, acc = 0;
+
+function panelHTML(side) {
+  return `<div class="ptitle"><b><span class="swatch" style="background:var(--${side})"></span><span id="${side}Label">—</span></b><span class="chip in" id="${side}Chip">INSIDE ENVELOPE</span></div>
+  <div class="cockpit"><canvas class="adi" id="${side}Adi" width="560" height="560"></canvas>
+  <div class="readouts">
+    <div class="ro"><div class="k">Bank</div><div class="v" id="${side}Bank">—</div></div>
+    <div class="ro"><div class="k">Pitch</div><div class="v" id="${side}Pitch">—</div></div>
+    <div class="ro"><div class="k">Load factor</div><div class="v" id="${side}G">—</div></div>
+    <div class="ro"><div class="k">Airspeed</div><div class="v" id="${side}Cas">—</div></div>
+    <div class="ro"><div class="k">Altitude change</div><div class="v" id="${side}Alt">—</div></div>
+    <div class="ro"><div class="k">Target bank / pitch</div><div class="v" id="${side}Tgt">—</div></div>
+    <div class="bars">${['Aileron','Elevator','Rudder','Throttle'].map((n,i)=>`<div class="bar">${n}<div class="track"><div class="fill" id="${side}Bar${i}"></div></div></div>`).join('')}</div>
+  </div></div>`;
+}
+$('pA').innerHTML = panelHTML('a'); $('pB').innerHTML = panelHTML('b');
+
+async function init() {
+  CFG = await (await fetch('/api/config')).json();
+  fillSelects(); drawIdle();
+}
+function fillSelects() {
+  const fam = $('family').value;
+  for (const [sel, d] of [[$('ca'), CFG.defaults[fam][0]], [$('cb'), CFG.defaults[fam][1]]]) {
+    sel.innerHTML = Object.entries(CFG.controllers).filter(([k, v]) => v.families.includes(fam))
+      .map(([k, v]) => `<option value="${k}" title="${v.note}">${v.label}</option>`).join('') + '<option value="">(none)</option>';
+    sel.value = d;
+  }
+  $('sevBox').style.display = fam === 'turbulence' ? '' : 'none';
+}
+$('family').onchange = fillSelects;
+$('severity').oninput = () => $('sevVal').textContent = $('severity').value;
+$('dice').onclick = () => { $('seed').value = Math.floor(Math.random() * 100000); };
+$('pause').onclick = () => { playing = !playing; $('pause').textContent = playing ? '⏸ Pause' : '▶ Play'; if (playing && RUN && idx >= RUN.n - 1) idx = 0; last = null; };
+$('scrub').oninput = () => { idx = +$('scrub').value; render(); };
+$('fly').onclick = fly;
+
+async function fly() {
+  $('fly').disabled = true; $('err').textContent = ''; $('fly').textContent = 'Simulating…';
+  const q = new URLSearchParams({ family: $('family').value, seed: $('seed').value, a: $('ca').value, b: $('cb').value,
+                                  severity: $('family').value === 'turbulence' ? $('severity').value : '' });
+  try {
+    const r = await (await fetch('/api/run?' + q)).json();
+    if (r.error) throw new Error(r.error);
+    RUN = r; RUN.n = (r.a || r.b).t.length; idx = 0; playing = true; last = null; acc = 0;
+    $('scrub').max = RUN.n - 1; $('pause').textContent = '⏸ Pause';
+    $('scen').innerHTML = `<b>${({nominal:'Normal flight',loading:'Mass / CG change',turbulence:'Turbulence',upset:'Upset recovery'})[r.scenario.family]}</b> — ${r.scenario.start} · episode seed ${r.seed} · 60 s`;
+    $('aLabel').textContent = r.a ? r.a.label : '—'; $('bLabel').textContent = r.b ? r.b.label : '—';
+    $('summary').innerHTML = '';
+  } catch (e) { $('err').textContent = 'Simulation failed: ' + e.message; }
+  $('fly').disabled = false; $('fly').textContent = '✈ Fly';
+}
+
+function tick(ts) {
+  try {
+    if (RUN && playing) {
+      if (last != null) acc += (ts - last) / 1000 * (+$('speed').value) * 10;  // 10 decisions per simulated second
+      while (acc >= 1 && idx < RUN.n - 1) { idx++; acc -= 1; }
+      render();
+      if (idx >= RUN.n - 1) { playing = false; $('pause').textContent = '▶ Replay'; showSummary(); }
+    }
+  } catch (e) { $('err').textContent = 'Display error: ' + e.message; console.error(e); }
+  last = ts; requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const outside = (r, i) => Math.abs(r.phi[i]) > 45 || r.theta[i] > 25 || r.theta[i] < -20 || r.stall[i];
+function render() {
+  if (!RUN) return;
+  $('scrub').value = idx; $('clock').textContent = `t = ${(idx / 10).toFixed(1)} s`;
+  for (const s of ['a', 'b']) {
+    const r = RUN[s]; const adi = $(s + 'Adi');
+    if (!r) { drawADI(adi, 0, 0, 0, 0, true); continue; }
+    drawADI(adi, r.phi[idx], r.theta[idx], r.tb[idx], r.tp[idx]);
+    $(s + 'Bank').innerHTML = `${r.phi[idx].toFixed(1)}<small>°</small>`;
+    $(s + 'Pitch').innerHTML = `${r.theta[idx].toFixed(1)}<small>°</small>`;
+    const g = r.nz_max[idx]; $(s + 'G').innerHTML = `<span style="color:${g > 3.8 ? 'var(--bad)' : 'inherit'}">${g.toFixed(2)}</span><small> g</small>`;
+    $(s + 'Cas').innerHTML = `${r.cas[idx].toFixed(0)}<small> kt</small>`;
+    $(s + 'Alt').innerHTML = `${(r.alt[idx] - r.alt[0]).toFixed(0)}<small> ft</small>`;
+    $(s + 'Tgt').innerHTML = `${r.tb[idx].toFixed(0)}° / ${r.tp[idx].toFixed(1)}°`;
+    const o = outside(r, idx), chip = $(s + 'Chip');
+    chip.className = 'chip ' + (o ? 'out' : 'in'); chip.textContent = o ? (r.stall[idx] ? 'STALL WARNING' : 'BEYOND DISCONNECT ENVELOPE') : 'INSIDE ENVELOPE';
+    r.cmd[idx].forEach((v, i) => {
+      const el = $(`${s}Bar${i}`), col = s === 'a' ? 'var(--a)' : 'var(--b)';
+      if (i === 3) { el.style.left = '0'; el.style.width = (v * 100) + '%'; }
+      else { const w = Math.abs(v) * 50; el.style.left = (v < 0 ? 50 - w : 50) + '%'; el.style.width = w + '%'; }
+      el.style.background = col;
+    });
+  }
+  drawChart($('cBank'), 'phi', 'tb', [-60, 60], null, true);
+  drawChart($('cPitch'), 'theta', 'tp', [-15, 15], null, true);
+  drawChart($('cG'), 'nz_max', null, [-1, 4.5], 3.8);
+  drawChart($('cCas'), 'cas', null, [60, 150], null);
+}
+
+function drawADI(cv, phi, theta, tb, tp, empty) {
+  const c = cv.getContext('2d'), W = cv.width, R = W / 2, ppd = 7;  // pixels per degree of pitch
+  c.save(); c.clearRect(0, 0, W, W);
+  c.beginPath(); c.arc(R, R, R - 2, 0, 2 * Math.PI); c.clip();
+  if (empty) { c.fillStyle = '#111'; c.fillRect(0, 0, W, W); c.restore(); return; }
+  c.translate(R, R); c.rotate(-phi * Math.PI / 180);
+  const off = theta * ppd;
+  c.fillStyle = '#2f6fb3'; c.fillRect(-W, -W * 2 + off, W * 2, W * 2);
+  c.fillStyle = '#8a5a2e'; c.fillRect(-W, off, W * 2, W * 2);
+  c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(-W, off); c.lineTo(W, off); c.stroke();
+  c.fillStyle = '#fff'; c.font = '20px system-ui'; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (let p = -90; p <= 90; p += 5) {
+    if (p === 0) continue; const y = off - p * ppd; if (Math.abs(y) > R) continue;
+    const w = p % 10 === 0 ? 70 : 34; c.lineWidth = 2; c.beginPath(); c.moveTo(-w, y); c.lineTo(w, y); c.stroke();
+    if (p % 10 === 0) { c.fillText(Math.abs(p), -w - 8, y); c.textAlign = 'left'; c.fillText(Math.abs(p), w + 8, y); c.textAlign = 'right'; }
+  }
+  // flight-director target: magenta bar at the target attitude (relative to the aircraft)
+  c.rotate((phi - tb) * Math.PI / 180);
+  c.strokeStyle = '#e040fb'; c.lineWidth = 5; const ty = (theta - tp) * ppd; c.beginPath(); c.moveTo(-110, ty); c.lineTo(110, ty); c.stroke();
+  c.restore();
+  // fixed bank scale and aircraft symbol
+  c.save(); c.translate(R, R); c.strokeStyle = '#fff'; c.lineWidth = 3;
+  for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+    const ang = (a - 90) * Math.PI / 180, r1 = R - 8, r2 = R - (a % 30 === 0 ? 34 : 22);
+    c.beginPath(); c.moveTo(r1 * Math.cos(ang), r1 * Math.sin(ang)); c.lineTo(r2 * Math.cos(ang), r2 * Math.sin(ang)); c.stroke();
+  }
+  c.rotate(-phi * Math.PI / 180); c.fillStyle = '#ffd54f';
+  c.beginPath(); c.moveTo(0, -R + 38); c.lineTo(-11, -R + 58); c.lineTo(11, -R + 58); c.closePath(); c.fill();
+  c.rotate(phi * Math.PI / 180);
+  c.strokeStyle = '#ffd54f'; c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-130, 0); c.lineTo(-45, 0); c.lineTo(-25, 18); c.moveTo(130, 0); c.lineTo(45, 0); c.lineTo(25, 18); c.stroke();
+  c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(0, 0, 7, 0, 2 * Math.PI); c.fill();
+  c.restore();
+}
+
+function drawChart(cv, key, tkey, yr, limit, sym) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const L = 34, Rr = 6, T = 6, B = 18, n = RUN ? RUN.n : 600;
+  let [lo, hi] = yr;
+  if (RUN) for (const s of ['a', 'b']) if (RUN[s]) for (const v of RUN[s][key]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (sym) { const m = Math.max(Math.abs(lo), Math.abs(hi)); lo = -m; hi = m; }
+  const X = i => L + (w - L - Rr) * i / (n - 1), Y = v => T + (h - T - B) * (1 - (v - lo) / (hi - lo));
+  c.strokeStyle = '#30363d'; c.fillStyle = '#8b949e'; c.font = '10px system-ui'; c.lineWidth = 1; c.textAlign = 'right';
+  const step = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - Rr, Y(v)); c.stroke(); c.fillText(+v.toFixed(2), L - 4, Y(v) + 3); }
+  c.textAlign = 'center'; for (let s = 0; s <= 60; s += 10) c.fillText(s + ' s', X(s * 10), h - 4);
+  if (limit != null) { c.strokeStyle = '#ff5252'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(limit)); c.lineTo(w - Rr, Y(limit)); c.stroke(); c.setLineDash([]); }
+  if (!RUN) return;
+  const line = (arr, col, lw, upto) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= upto; i++) { const x = X(i), y = Y(arr[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  const ref = RUN.a || RUN.b;
+  if (tkey) line(ref[tkey], '#e040fb', 1.5, n - 1);
+  for (const [s, col] of [['b', '#ffb74d'], ['a', '#4fc3f7']]) if (RUN[s]) { c.globalAlpha = .18; line(RUN[s][key], col, 1.5, n - 1); c.globalAlpha = 1; line(RUN[s][key], col, 2, idx); }
+  c.strokeStyle = '#e6edf3'; c.globalAlpha = .5; c.beginPath(); c.moveTo(X(idx), T); c.lineTo(X(idx), h - B); c.stroke(); c.globalAlpha = 1;
+}
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))); const f = x / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+
+function showSummary() {
+  const rows = [['Bank RMSE (deg)', 'roll_rmse_deg', 2, 'min'], ['Pitch RMSE (deg)', 'pitch_rmse_deg', 2, 'min'], ['Peak load (g)', 'peak_g', 2, 'min'],
+                ['Minimum load (g)', 'min_g', 2, null], ['Airspeed range (kt)', null, 0, null], ['Stall-warning time (s)', 'stall_s', 1, 'min'],
+                ['Time beyond envelope (s)', 'outside_envelope_s', 1, 'min'], ['Max altitude loss (ft)', 'max_altitude_loss_ft', 0, 'min']];
+  if (RUN.scenario.family === 'upset') rows.push(['Recovery time (s)', 'attitude_recovery_time_s', 1, 'min'], ['Strict recovery success', 'strict_recovery_success', 0, null]);
+  const A = RUN.a && RUN.a.metrics, B = RUN.b && RUN.b.metrics;
+  const fmt = (m, k, d) => { if (!m) return '—'; if (k === null) return m.min_cas_kt == null ? '—' : `${m.min_cas_kt.toFixed(0)}–${m.max_cas_kt.toFixed(0)}`; const v = m[k];
+    if (v === null || v === undefined) return '—'; if (typeof v === 'boolean') return v ? '✔ yes' : '✘ no'; return (+v).toFixed(d); };
+  let h = `<table><tr><th>This episode</th><th style="color:var(--a)">A: ${RUN.a ? RUN.a.label : '—'}</th><th style="color:var(--b)">B: ${RUN.b ? RUN.b.label : '—'}</th></tr>`;
+  for (const [name, k, d, better] of rows) {
+    let ca = '', cb = '';
+    if (better && A && B && k && A[k] != null && B[k] != null && A[k] !== B[k]) { (A[k] < B[k]) ? ca = 'win' : cb = 'win'; }
+    h += `<tr><td>${name}</td><td class="${ca}">${fmt(A, k, d)}</td><td class="${cb}">${fmt(B, k, d)}</td></tr>`;
+  }
+  $('summary').innerHTML = h + '</table>';
+}
+function drawIdle() { for (const s of ['a', 'b']) drawADI($(s + 'Adi'), 0, 0, 0, 0); }
+init();
+</script>
+</body>
+</html>

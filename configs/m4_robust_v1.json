@@ -1,0 +1,66 @@
+{
+  "version": "m4_robust_v1",
+  "kind": "m4_robust",
+  "motivation": "Milestone 4, mass/CG changes and turbulence. Both are attitude tracking under a disturbance, so one PPO configuration is trained on a mixture of nominal, loading and turbulence episodes with the v9 reward (the best nominal result: 2/3). Upsets need a different reward and have their own gate (m4_upset_v1).",
+  "reward_preset": "v9_robust (v9_reference with the load-band, soft-load, speed-band, speed-edge and throttle-limit terms off in turbulence episodes; amendment 1)",
+  "env_options": "initial_prev_action='trim', pitch_reference_rate_deg_s=5.0, obs_pitch_reference=True (btd-obs-v3)",
+  "training_changes": "--sampler robust: each training episode is nominal, loading or turbulence with probability 1/3 each (beyond_disconnect/scenarios.py MixtureSampler); otherwise as v9: band ramp 1.5M, learning rate linear to 0, 4M decisions, 8 envs, validation every 250k (parallel, bit-identical to serial)",
+  "scenario_distribution": "loading: nominal commands plus one of a static payload 0-25 % of 1880 lb at x 35-140 in, the pilot mass at x 0-140 in, or a 100-300 lb payload step at x 35-140 in at t 10-40 s (LoadingSampler). turbulence: nominal commands in MIL-spec turbulence, severity 0-7 uniform, random seed (TurbulenceSampler)",
+  "validation_set": {
+    "families": {
+      "loading": {
+        "rng_seed": 20261216,
+        "episodes": 25
+      },
+      "turbulence": {
+        "rng_seed": 20261217,
+        "episodes": 25
+      }
+    },
+    "use": "fresh; periodic evaluation and checkpoint selection"
+  },
+  "test_set": {
+    "families": {
+      "loading": {
+        "rng_seed": 20261218,
+        "episodes": 100
+      },
+      "turbulence": {
+        "rng_seed": 20261219,
+        "episodes": 100
+      }
+    },
+    "use": "fresh; one locked assessment per seed after that seed's selection is final"
+  },
+  "gate": {
+    "loading_L1_L10": "the nominal G1-G10 definitions applied to the loading episodes against the PID on the same episodes: bank and pitch RMSE <= 1.25 x PID; every episode completes; stall time <= PID; peak <= 3.8 g and outside-envelope time <= PID; CAS 85-115 kt; total control variation <= 1.5 x PID; throttle variation <= 2 x PID and at a limit <= 1 %; every episode 0.3-2.0 g; every episode 90-110 kt",
+    "turbulence_T1_T10": "the same ten, except T9/T10 (load band, speed band) widen to the PID's own range when turbulence pushes the PID outside 0.3-2.0 g or 90-110 kt: lower load bound min(0.3, PID worst min - 0.1), upper max(2.0, PID worst peak + 0.2), CAS bounds min(90, PID min - 2) and max(110, PID max + 2). Amendment 2: T5 and T6 are also relative to the PID: peak load <= max(3.8, PID worst peak + 0.2) g, and CAS within [min(85, PID min - 2), max(115, PID max + 2)] kt"
+  },
+  "selection_score": "mean over families of (bank RMSE + 2 x pitch RMSE)",
+  "multi_seed_decision": "reported per family: a seed passes a family if its selected checkpoint is eligible and passes that family's criteria on the locked test. The configuration passes a family only with 3/3 seeds.",
+  "reward_check": "training/reward_check_m4.py --gate m4_robust_v1 must pass its declared checks before training",
+  "declared": "2026-11-27 ~17:40 EST, before any Milestone 4 reward check or training run",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "reference_controller": "frozen FixedGainPID with recorded gains, on identical scenario instances",
+  "eligibility_criteria": "G1-G10",
+  "eligibility_note": "'G1-G10' selects the code path that requires every criterion of this gate (training/gate.py select())",
+  "checkpoint_selection": "a checkpoint is eligible only if (a) it satisfies all of this gate's criteria on validation (every family in the validation set) and (b) the immediately preceding validation evaluation of the same run also satisfies all of them. Among eligible checkpoints, the lowest selection score is selected. If none is eligible, the seed is reported as 'no eligible checkpoint' (a failure); its fallback (max of safety, -score) is still assessed on test for the record but cannot count as a pass.",
+  "labelling": "Milestone 4 pilot, 3 training seeds, compressed to one evening at the user's request; not the planned 10-seed study",
+  "amendments": [
+    {
+      "when": "2026-11-27 ~17:55 EST, after the first M4 robust reward check and before any M4 training run",
+      "change": "reward v9_reference -> v9_robust: in turbulence episodes only, the load-band, soft-load, speed-band, speed-edge and throttle-limit terms are off",
+      "reason": "the first check failed R2 on turbulence: on 30 check episodes (severity 0-7) the PID paid 2,494 per episode in these terms (load_band -1,053, speed_edge -1,068, speed_band -210, load_soft -128, throttle_limit -36), turning its return to -1,831. Gust loads and airspeed swings are not controllable, and the turbulence criteria T9/T10 already judge load and airspeed against the PID's own range. Loading and nominal episodes keep the full v9 reward. First check kept as runs/reward_check_m4_robust_v1/result_draft1.json; no M4 result existed."
+    },
+    {
+      "when": "2026-11-27 ~17:50 EST, after all three m4_robust_v1 training runs had been validated and before any test set was used; approved by the user",
+      "change": "turbulence T5 (peak load <= 3.8 g) and T6 (CAS 85-115 kt) become relative to the PID, as T9/T10 already were: T5 peak <= max(3.8, PID worst peak + 0.2) g (outside-envelope time still <= PID); T6 CAS within [min(85, PID min - 2), max(115, PID max + 2)] kt",
+      "reason": "as declared, the turbulence gate was unpassable by the reference itself: on the 25 validation turbulence episodes the PID reached 4.32 g (severity 7) and 56.6-131.0 kt, outside T5 and T6, while the declaration intended turbulence criteria relative to the PID (T9/T10 were widened for exactly this reason; T5/T6 were missed). This amendment was made AFTER seeing the PPO validation results (all checkpoints failed T5/T6; PPO peaks 4.4-4.9 g), so it is post hoc. Checkpoint selection is re-applied with the unchanged selection rule by re-evaluating every saved validation checkpoint (reselection.json in each run; the original summary.json is kept). The locked tests run once, after this amendment."
+    }
+  ],
+  "turbulence_T5_T6_relative": true
+}

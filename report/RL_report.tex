@@ -1,0 +1,742 @@
+% Beyond the Disconnect: final report (corrected version of RL_report.pdf).
+% Compile with pdfLaTeX (e.g. Overleaf: upload this file and the figures/ folder). No BibTeX run is needed.
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}{./}}  % figures in a figures/ folder or next to this file
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\pid}{\textsc{pid}}
+\newcommand{\dg}{\ensuremath{^\circ}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ok}{\ensuremath{\checkmark}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Beyond the Disconnect: Reinforcement Learning for Cessna 172P Attitude Control Beyond an Autopilot
+Disconnect Envelope}}
+\author{Aaryadev Chandra \and Amogh Rajendra}
+\date{Final Report, December 2026\\[2pt]
+\small Code: \url{https://github.com/aaryadevchandra/beyond-the-disconnect}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Conventional autopilots disconnect when an aircraft leaves a conservative attitude envelope, handing the pilot an airplane
+that is already in an unusual state. We ask whether a learned controller can keep flying past that point, and whether it can
+do so better than classical control under strictly matched conditions. We build a shared Gymnasium environment around the
+JSBSim Cessna 172P flight-dynamics model (120~Hz physics, 10~Hz control), verify that it reproduces a recorded fixed-gain
+\pid{} reference bit-for-bit on 331 episodes, and train Proximal Policy Optimization (PPO) controllers for attitude tracking
+and for recovery from extreme upsets (bank 90--135\dg, pitch $\pm$35\dg), mass and centre-of-gravity changes, and MIL-spec
+turbulence. Every configuration is evaluated under a pass/fail gate declared before training, with fresh validation and
+locked test episodes, against both the reference \pid{} and stronger classical controllers (a tuned \pid{} search and a
+scripted upset-recovery state machine, 1,614 declared tuning and validation evaluations in total). Across 51 training runs
+(210 million control decisions, about 5,800 simulated flight hours) we obtain three main results. (i)~A residual PPO policy
+that corrects the \pid{} command meets every safety and effort criterion and tracks bank and pitch more accurately than the
+strongest classical tracker in all three seeds for normal flight and mass/CG changes, and in two of three seeds in
+turbulence, with better bank and pitch error in 99--100 of 100 paired test episodes per family. (ii)~A pure PPO policy
+recovers 100/100 test upsets, matching the scripted recovery, and exceeds it on recovery speed or precision in two of three
+seeds. (iii)~A sequence of nine declared reward iterations isolates why safety penalties can stall learning, and shows that
+ramping penalties in and tracking a rate-limited pitch reference resolves it.
+\end{abstract}
+
+% ==============================================================================================================
+\section{Introduction}
+
+Loss of control in flight is one of the leading causes of fatal aviation accidents~\cite{belcastro2010}. Production
+autopilots are designed for a benign envelope: when bank, pitch or stall margin leaves that envelope, the autopilot
+disconnects and the pilot must recover the aircraft manually~\cite{faa2021}. A controller that could \emph{continue} to fly,
+holding attitude through disturbances and recovering from upsets, would remove that hand-over at the worst possible moment.
+
+Deep reinforcement learning (RL) is a natural candidate: it optimizes closed-loop behaviour directly from simulation and
+has produced strong low-level flight controllers for quadrotors~\cite{hwangbo2017,kaufmann2023,koch2019} and fixed-wing
+UAVs~\cite{bohn2019}. However, published comparisons against classical control are often made against a single, lightly
+tuned baseline, with one training seed and with hyperparameters chosen after seeing test data, which makes RL results hard
+to trust~\cite{agarwal2021,henderson2018}. Our project therefore puts as much weight on the \emph{evaluation protocol} as on
+the controller.
+
+\paragraph{Problem.} We study a Cessna 172P in JSBSim~\cite{berndt2004}, trimmed at 5,000~ft and 100~kt calibrated airspeed
+(CAS). We define an \emph{experimental disconnect envelope}: bank beyond $\pm$45\dg, pitch above $+25$\dg{} or below
+$-20$\dg, or an active stall warning. Controllers remain active beyond it. Three off-nominal scenario families stress the
+controller: \emph{extreme-attitude upsets}, \emph{mass and centre-of-gravity (CG) changes}, and \emph{turbulence}.
+Navigation, take-off, landing and spins are out of scope.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{A verified, shared simulation environment.} A Gymnasium~\cite{towers2024} environment over a single JSBSim
+core, with versioned observation contracts, that reproduces 331 recorded \pid{} episodes (2.8 million trajectory values)
+with zero numerical difference, so that every controller is compared on identical dynamics and inputs (\S\ref{sec:env}).
+\item \textbf{A pre-registered evaluation protocol for RL flight control.} 22 gate files declare criteria, data splits and
+checkpoint-selection rules before training; each locked test set is used once per run; three training seeds per
+configuration; paired, bootstrapped comparisons on identical episodes (\S\ref{sec:protocol}).
+\item \textbf{A residual PPO + \pid{} controller} that meets every declared criterion and tracks better than the strongest
+classical tracker found, across normal flight, mass/CG changes and turbulence, with one policy (\S\ref{sec:residual}).
+\item \textbf{A pure PPO upset-recovery policy} that matches a scripted recovery state machine on 100 test upsets and
+exceeds it in recovery time and precision in two of three seeds (\S\ref{sec:upset}).
+\item \textbf{A documented reward-design study} of nine nominal iterations that identifies a concrete mechanism (early
+safety penalties dominating the advantage signal; infeasible step commands rewarding low-g pushovers) and its remedy
+(\S\ref{sec:nominal}).
+\end{enumerate}
+
+% ==============================================================================================================
+\section{Related Work}
+
+\paragraph{Deep RL algorithms.} We use PPO~\cite{schulman2017} with generalized advantage estimation~\cite{schulman2016} as
+implemented in Stable-Baselines3~\cite{raffin2021}. PPO is a standard on-policy choice for continuous control and is robust
+to hyperparameters, though implementation details matter considerably~\cite{andrychowicz2021,engstrom2020}. Soft
+Actor-Critic~\cite{haarnoja2018} is the main off-policy alternative and is left to future work.
+
+\paragraph{Learned flight control.} Early helicopter work demonstrated inverted flight~\cite{ng2006} and aerobatics through
+apprenticeship learning~\cite{abbeel2010}. For multirotors, RL policies have been trained for attitude
+control~\cite{koch2019}, full-state stabilization from aggressive throws~\cite{hwangbo2017}, and champion-level drone
+racing~\cite{kaufmann2023}. Closest to our setting, B{\o}hn et al.~\cite{bohn2019} trained PPO for fixed-wing UAV attitude
+control and compared it with \pid, finding comparable tracking and better behaviour in some disturbed conditions.
+Hierarchical RL has also been applied to air combat manoeuvring in JSBSim-based simulation~\cite{pope2021}. Our study
+differs in three ways: a general-aviation aircraft flown well outside its normal attitude envelope, stronger classical
+baselines (a tuned \pid{} search and a scripted recovery), and pre-declared multi-seed gates.
+
+\paragraph{Residual and hybrid learning.} Residual RL learns a correction on top of an existing controller, inheriting its
+stability and requiring the learner to model only what the base controller misses~\cite{johannink2019,silver2018}. We apply
+this idea to flight control, where the base \pid{} already provides good gust damping and the policy contributes
+anticipation and tighter tracking.
+
+\paragraph{Classical flight control and upset recovery.} Cascaded attitude/rate \pid{} loops with anti-windup are the
+standard baseline~\cite{astrom2006,stevens2015}. Upset-recovery procedures (unload, roll to wings level, then recover pitch)
+follow FAA guidance~\cite{faa2021}. Atmospheric turbulence follows the MIL-F-8785C specification~\cite{milf8785c} as
+implemented in JSBSim.
+
+\paragraph{Robustness and evaluation methodology.} Randomizing dynamics during training improves robustness and
+transfer~\cite{peng2018,tobin2017}; we randomize loading and turbulence. Reward shaping changes the optimal policy unless it
+is potential-based~\cite{ng1999}, which motivates our explicit reward checks. For reporting, we follow recommendations on
+seed variance, confidence intervals and paired comparisons~\cite{agarwal2021,colas2018,henderson2018}, using
+bootstrap~\cite{efron1979} and Wilson intervals~\cite{wilson1927}.
+
+\paragraph{Sequence models for control.} Transformers~\cite{vaswani2017} have been applied to RL as return-conditioned
+sequence models~\cite{chen2021}. Our policies are memoryless multilayer perceptrons; \S\ref{sec:limits} discusses where a
+sequence model could help (gust anticipation from load history).
+
+% ==============================================================================================================
+\section{Data: Scenario Generation and Curation}
+
+All data in this project are generated by simulation, so ``data curation'' means designing the scenario distributions,
+keeping training, validation and test data strictly separate, and keeping every recorded trajectory reproducible and
+tamper-evident.
+
+\subsection{Scenario families}
+Every episode starts from the same trim (5,000~ft MSL, 100~kt CAS) and lasts 60~s (600 decisions). Perturbations are
+applied without re-trimming.
+\begin{itemize}
+\item \textbf{Nominal tracking.} Six 10-s segments: level, four random (bank $U[-30\dg, 30\dg]$, pitch offset
+$U[-5\dg, 5\dg]$ from trim), level.
+\item \textbf{Upsets.} Kinematic initialization with $|\phi_0| \sim U[90\dg, 135\dg]$ (random sign),
+$\theta_0 \sim U[-35\dg, 35\dg]$, zero body rates, trim angle of attack; the target is wings level.
+\item \textbf{Mass/CG.} Nominal commands plus one of: a static payload of 0--25\% of the 1,880~lb nominal weight at fuselage
+station 35--140~in; the 180~lb pilot moved to station 0--140~in; or a 100--300~lb payload step at 10--40~s.
+\item \textbf{Turbulence.} Nominal commands in MIL-spec turbulence (JSBSim type 3, 75~ft/s reference wind at 20~ft AGL),
+severity uniform over 0--7.
+\end{itemize}
+
+\subsection{Splits and seed registry}
+Training episodes are drawn from each worker's own seeded generator. Each gate version receives \emph{fresh} validation and
+test seeds from a registry (e.g.\ validation 20261212 / test 20261213 for nominal v9), so no test episode is ever reused
+across configurations. Validation sets have 50--100 episodes per family. After two single-seed iterations passed a
+worst-case criterion on a 20-episode validation set and then failed it on a 50-episode test set, the nominal gates (from v4
+on) validate on as many episodes as they test (50 each), because worst-case criteria are evaluated over every episode
+(\S\ref{sec:nominal}). The final residual configuration validates on 50/50/100 episodes (nominal/loading/turbulence) and
+tests on 100 per family; the upset gates use 100 validation and 100 test episodes. The original 294 recorded \pid{} cases
+are used only for regression checks.
+
+\subsection{Integrity}
+The October \pid{} evidence (configurations, metrics, and every trajectory) is stored read-only with SHA-256 hashes and is
+re-verified after each work session. Training runs refuse to overwrite an existing directory, the locked test evaluator
+refuses to run twice for the same run, and every run records the SHA-256 of all source files, its seeds, versions and
+environment options. Table~\ref{tab:data} summarizes the volume of data produced.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Item & Amount \\
+\midrule
+Recorded \pid{} reference episodes (tuning / nominal incl.\ open-loop trim / off-nominal) & 36 / 25 / 270 \\
+Trajectory values reproduced bit-exactly by the new environment & 2,809,860 \\
+Pre-declared gate files (criteria, splits, selection rules) & 22 \\
+PPO training runs (excluding 8 smoke tests) & 51 \\
+Control decisions simulated in training & $2.10\times10^{8}$ \\
+Simulated flight time in training & $\approx$5,840~h \\
+Validation episodes evaluated during checkpoint selection (the 51 runs) & 86,220 \\
+Locked-test episode records (all controllers) & $\approx$19,000 \\
+Classical controller tuning and validation evaluations & 1,614 \\
+\bottomrule
+\end{tabular}
+\caption{Data generated and curated for the study. Each training run checkpoints every 250k decisions and evaluates every
+checkpoint on the declared validation set.}
+\label{tab:data}
+\end{table}
+
+% ==============================================================================================================
+\section{Environment and Controllers}
+\label{sec:env}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, text width=2.5cm, minimum height=1.0cm,
+    inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lab/.style={font=\scriptsize}]
+\node[box] (samp) at (0,0) {Seeded scenario sampler\\{\scriptsize targets, upset IC, payload, turbulence}};
+\node[box] (core) at (3.5,0) {JSBSim C172P core\\{\scriptsize 120 Hz, 12 steps / decision}};
+\node[box] (obs) at (7.0,0) {Observation contract\\{\scriptsize btd-obs-v1..v4, r1}};
+\node[box] (ppo) at (10.5,0) {PPO policy\\{\scriptsize MLP $64\times64$}};
+\node[box, fill=gray!10] (gates) at (3.5,2.1) {Task metrics \& gates\\{\scriptsize independent of reward}};
+\node[box, minimum height=0.7cm] (scale) at (10.5,-1.9) {$\operatorname{diag}(s)\,a$};
+\node[box] (pidbox) at (7.0,-3.4) {October \pid\\{\scriptsize cascade}};
+\node[draw, circle, inner sep=1pt, font=\footnotesize] (sum) at (10.5,-3.4) {$+$};
+\node[box] (clip) at (10.5,-5.0) {clip $\rightarrow$ aileron, elevator, rudder, throttle};
+\draw[arr] (samp) -- (core);
+\draw[arr] (core) -- (obs);
+\draw[arr] (obs) -- (ppo);
+\draw[arr] (core) -- node[lab, right] {state} (gates);
+\draw[arr] (ppo) -- node[lab, right] {$a$} (scale);
+\draw[arr] (scale) -- (sum);
+\draw[arr] (obs) -- node[lab, right] {state} (pidbox);
+\draw[arr] (pidbox) -- node[lab, above] {$u^{\textsc{pid}}$} (sum);
+\draw[arr] (sum) -- (clip);
+\draw[arr] (clip.west) -| node[lab, pos=0.25, below] {command} (core.south);
+\end{tikzpicture}
+\caption{System architecture. All controllers (\pid, scripted recovery, pure PPO, residual PPO) share one simulator core,
+one observation interface and one actuator clip. In residual mode the policy output $a\in[-1,1]^4$ is scaled by
+$s=(0.3, 0.3, 0.3, 0.2)$ and added to the \pid{} command; with $a=0$ the controller is exactly the \pid. Pure PPO bypasses
+the summing junction.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Simulator core and interface}
+Figure~\ref{fig:arch} shows the overall design. A single JSBSim instance (\code{beyond\_disconnect/sim.py}) performs trim,
+applies scenario perturbations in a fixed order, and advances 12 physics steps (120~Hz) per control decision (10~Hz),
+recording per-physics-step load factor, stall warning, attitude and airspeed so that safety metrics are computed at 120~Hz.
+Episodes truncate at 600 decisions and terminate only on simulator failure, non-finite state or ground contact; load and
+stall exceedances are logged, never terminal, so that scoring stays comparable across controllers.
+
+\paragraph{Actions.} Four absolute commands (aileron, elevator, rudder, throttle). The policy outputs $a\in[-1,1]^4$, with
+throttle mapped to $(a_4+1)/2$.
+
+\paragraph{Observations.} The base contract \code{btd-obs-v1} has 19 values: wrapped bank error, pitch error, $\sin\phi$,
+$\cos\phi$, $\theta$, body rates $p, q, r$, angle of attack, sideslip, airspeed error, load factor, targets, previous
+command (4) and stall warning, each scaled and clipped to $[-10, 10]$. Later contracts are strictly additive and versioned:
+\code{v2} initializes the previous command at trim; \code{v3} adds the error to a rate-limited pitch reference; \code{v4}
+adds five load-trend values; the residual contract \code{r1} appends the \pid{} command (24 values in total). Observations
+are a fixed scaling of the same state the \pid{} reads, so no controller has privileged simulator access.
+
+\paragraph{Verification.} Before any training we verified: Gymnasium and SB3 environment checks; actuator signs; seeding
+determinism (including JSBSim's turbulence seed); controller-state resets; random-action replay through the original
+evidence runner matching the environment bit-exactly on eight off-nominal cases; and full reproduction of all 331 recorded
+\pid{} episodes with maximum absolute difference 0.0. A pytest suite guards these properties.
+
+\subsection{Classical controllers}
+\paragraph{October \pid{} (reference).} An outer proportional attitude loop (gain 1.8~s$^{-1}$) commands body rates,
+limited to 0.6~rad/s (roll) and 0.25~rad/s (pitch); inner \pid{} rate loops ($K_P = 1.5/1.2$, $K_I = 0.375/0.300$,
+$K_D = 0.0225/0.0180$ for roll/pitch) with conditional anti-windup and a filtered derivative; sideslip and yaw-rate feedback
+on the rudder; a speed PI loop on the throttle. Gains were selected from an 18-point grid.
+
+\paragraph{Tuned \pid{} search (Milestone 3).} A parameterized cascade exposing every constant, plus per-axis outer gains and
+rate limits, turn compensation, a rate-limited pitch reference and an airspeed/loading gain schedule. With the October
+parameters it reproduces the reference bit-for-bit on 334 cases. Declared random searches (two relaxed searches of 601
+trials each and one scheduled search of 200 trials, plus validation of the shortlisted candidates) were run under the same
+feasibility rules as PPO.
+
+\paragraph{Scripted recovery.} A state machine (unload when badly banked or inverted, roll the shortest way to wings level,
+pull to level pitch under a load limiter, set throttle by nose attitude) wrapped around the tracking \pid; it triggers above
+about 60\dg{} bank or outside $+30/-25$\dg{} pitch and was tuned over 200 trials.
+
+\subsection{PPO controllers}
+Policies and value functions are separate MLPs with two hidden layers of 64 units (SB3 defaults, tanh activations, initial
+log-std $-1$). Training uses 8 parallel environments, $n_{\text{steps}} = 1024$, batch 512, 10 epochs, $\gamma = 0.99$,
+$\lambda_{\text{GAE}} = 0.95$, clip 0.2, Adam~\cite{kingma2015} with learning rate $3\times10^{-4}$ decaying linearly to 0,
+gradient-norm clip 0.5, and reward normalization (VecNormalize). Each run trains for 4M decisions (111 simulated hours,
+$\approx$11 minutes on a 12-thread CPU at $\approx$6,400 decisions/s).
+
+\emph{Pure PPO} outputs the command directly. \emph{Residual PPO} outputs a bounded correction,
+\begin{equation}
+u_t = \operatorname{clip}\left(u^{\textsc{pid}}_t + \operatorname{diag}(0.3, 0.3, 0.3, 0.2)\, a_t\right),
+\label{eq:residual}
+\end{equation}
+and its rate costs are charged on the correction $a_t$ (in command units), so the reward never pays the policy to cancel the
+\pid's own control activity. One residual policy is trained on a mixture of nominal (1/5), loading (2/5) and turbulence
+(2/5) episodes.
+
+\subsection{Reward}
+The per-decision reward combines a bounded tracking term with costs (Table~\ref{tab:reward}):
+\begin{equation}
+r_t = \underbrace{e^{-(e_\phi/10\dg)^2 - (e_\theta/5\dg)^2} + 0.5\,e^{-(e_\phi/30\dg)^2 - (e_\theta/15\dg)^2}}_{\text{tracking}}
+ - \sum_i w_i |\Delta a_i| - c_{\text{load}} - c_{\text{speed}} - c_{\text{stall}} - c_{\text{throttle}} - c_{\text{term}},
+\label{eq:reward}
+\end{equation}
+where $e_\theta$ is measured against a pitch reference that moves toward the commanded pitch at most 5\dg/s (from v9 on),
+and the load and speed band costs are multiplied by $\min(1, t/1.5\text{M})$ during training (from v7 on). Every reward
+change is a new named preset; old presets remain bit-reproducible. Before each training configuration a \emph{reward check}
+confirms declared orderings on known trajectories (e.g.\ \pid{} $>$ half-gain \pid{} $>$ trim hold $>$ random actions;
+known gate-violating episodes score below the \pid).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+Term & Form (final nominal/residual presets) \\
+\midrule
+Tracking & narrow (10\dg/5\dg) plus wide (30\dg/15\dg, weight 0.5) Gaussian of bank and pitch-reference error \\
+Action rate & L1 on per-actuator command change, weights 0.3 / 1.0 / 2.0 / 2.0 (ail / elev / rud / thr) \\
+Load band & $6\big[(\max(0, 0.55 - n_{z,\min})/0.1)^2 + (\max(0, n_{z,\max} - 1.8)/0.1)^2\big]$, capped at 30, ramped \\
+Speed band/edge & band $\big(\max(0, |\Delta V| - 6\,\text{kt})/5\,\text{kt}\big)^2$ plus a steeper edge
+$3\big(\max(0, |\Delta V| - 6\,\text{kt})/2\,\text{kt}\big)^2$, shared cap 30, ramped \\
+Turbulence only & gust-load cost above 2.25~g, airspeed-tail cost beyond $\pm$25~kt, throttle-at-limit and stall costs \\
+Upset preset & extra-wide tracking term (90\dg/45\dg), load cost from 3.2~g, $\pm$40~kt band, crash cost 50, cost per
+0.1~s unrecovered \\
+\bottomrule
+\end{tabularx}
+\caption{Reward components. Weights shown are for the final configurations; $\Delta V = \text{CAS} - 100$~kt. The full
+history of presets is in \code{beyond\_disconnect/env.py}.}
+\label{tab:reward}
+\end{table}
+
+% ==============================================================================================================
+\section{Evaluation Protocol}
+\label{sec:protocol}
+
+\paragraph{Gates.} Each configuration has a gate file, written before training, with ten criteria per family evaluated
+against the \pid{} on the same episodes: bank and pitch RMSE at most $1.25\times$ the \pid's (G1--G2); no terminations (G3);
+total stall-warning time no more than the \pid's (G4); no load above 3.8~g, and total time outside the envelope no more
+than the \pid's (G5); CAS within 85--115~kt in every episode (G6); total control activity at most $1.5\times$ the \pid's
+(G7); throttle activity at most $2\times$ the \pid's with the throttle at a limit in at most 1\% of decisions (G8); a load
+band of 0.3--2.0~g in every episode (G9); and 90--110~kt CAS in every episode (G10). In turbulence, the load and airspeed
+limits (G5, G6, G9, G10) are set relative to the \pid's own extremes on the same set, since gusts push even the \pid{} past
+fixed limits. For the final comparison a seed \emph{wins} a family only if it passes every criterion \emph{and} its tracking
+score (bank RMSE $+\,2\times$ pitch RMSE) is lower than the reference's on the same episodes.
+
+\paragraph{Selection and testing.} Checkpoints are evaluated every 250k decisions; a checkpoint is eligible only if it meets
+all criteria (with a safety margin) on validation at that evaluation and the previous one. The eligible checkpoint with the
+lowest bank $+\,2\times$ pitch RMSE is frozen, then evaluated once on the locked test set. A configuration counts as
+successful only if \emph{every} training seed is eligible and passes on test.
+
+\paragraph{Metrics.} RMSE of bank and pitch against the raw commands,
+$\mathrm{RMSE}_\alpha = \sqrt{\tfrac{1}{N}\sum_t (\alpha_t - \alpha^*_t)^2}$; peak/minimum load factor and CAS range at
+120~Hz; control total variation $\sum_t \lVert u_t - u_{t-1} \rVert_1$; and for upsets, strict recovery (five consecutive
+seconds within $\pm$10\dg{} of the target, no stall, no load above 3.8~g, no ground contact), recovery time and altitude
+loss. Metrics never use the reward. Paired differences are bootstrapped over episodes.
+
+% ==============================================================================================================
+\section{Results}
+
+\subsection{Classical reference}
+On 20 held-out nominal command sequences the October \pid{} tracks with 4.28\dg{} bank and 1.03\dg{} pitch RMSE
+(Figure~\ref{fig:pid}). Its deliberate rate limits make it smooth and conservative: it recovers all 100 recorded October
+upsets to a near-level attitude, 91 under the strict criterion (95\% Wilson interval 83.8--95.2\%), with a worst-case peak
+of 5.72~g. Under turbulence its pitch error rises from 0.88\dg{} (severity 0) to 2.55\dg{} (severity 7) with no envelope
+exits. The Milestone 3 search kept the October settings as the best tracking \pid{} that satisfies every feasibility rule on
+validation, so it remains the tracking reference; the scripted recovery reaches 100/100 strict recoveries and is the upset
+reference.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{pid_offnominal.png}
+\caption{October \pid{} reference under off-nominal conditions: two extreme-attitude starts, 25\% aft loading, a 250~lb
+payload step, and calm vs.\ severity-7 turbulence (columns: attitude, CAS, altitude).}
+\label{fig:pid}
+\end{figure}
+
+\subsection{Nominal tracking: what the reward iterations teach}
+\label{sec:nominal}
+Table~\ref{tab:nominal} lists every nominal configuration in order. The first single-seed pilot (v1) already tracked much
+better than the \pid{} (bank 2.87\dg{} vs.\ 4.27\dg) but did so with twice the control activity, constant throttle movement
+and 3~g peaks. Each later iteration added one declared constraint, and the sequence exposes two mechanisms worth recording:
+\begin{enumerate}
+\item \textbf{Early penalties suppress learning.} Strong load/speed band costs (v5, v6) produced policies that banked only
+about a quarter of the commanded angle. Band costs of up to 30--100 per decision, against at most 1.5 for tracking, dominate
+the advantage signal early in training, so the policy learns to avoid them before it learns to track. \emph{Ramping} those
+costs in over the first 1.5M decisions (v7) restored tracking immediately (seed 0: 3.4\dg{} bank at 500k decisions vs.\
+12.6\dg{} under v6; Figure~\ref{fig:valcurves}).
+\item \textbf{Infeasible commands reward unsafe manoeuvres.} The remaining low-g excursions (to 0.17~g) all followed a
+$\sim$9\dg{} pitch step-down: the tracking term rewarded pitching at $\sim$15\dg/s, while staying above 0.5~g at 100~kt
+limits the flight-path rate to about 5\dg/s. Scoring pitch against a 5\dg/s rate-limited reference (v9) removed the
+incentive and, notably, also improved pitch error against the raw commands.
+\end{enumerate}
+Figure~\ref{fig:v9traj} shows representative v9 test trajectories next to the \pid.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llcll@{}}
+\toprule
+Version & Key change & Seeds & Test bank / pitch RMSE (\dg) & Seeds passing \\
+\midrule
+v1 & baseline reward & 1 & 2.87 / 0.39 & pilot gate met \\
+v2 & per-actuator rate costs & 1 & 3.30 / 0.60 & 8 of 9 criteria \\
+v3 & soft load cost, trim-initialized actions & 1 & 3.28 / 0.70 & 8 of 10 criteria \\
+v4 & 50-ep.\ validation, LR decay, 3 seeds & 3 & 2.92--7.16 / 0.68--0.95 & 0/3 \\
+v5 & strong load/speed bands & 3 & 11.5--13.2 / 1.37--1.53 & 0/3 \\
+v6 & milder bands + wide tracking term & 3 & 8.54--10.8 / 1.14--2.14 & 0/3 \\
+v7 & band costs ramped in & 3 & 3.09--6.26 / 0.72--0.94 & 0/3 (1 meets G1--G10) \\
+v8 & targeted low-g, airspeed, throttle costs & 3 & 4.00--8.78 / 0.96--1.93 & 1/3 \\
+v9 & rate-limited pitch reference & 3 & \textbf{3.02--3.51 / 0.82--0.91} & \textbf{2/3} (3 meet G1--G10) \\
+\midrule
+\pid{} & on the same test sets & -- & 3.82--4.79 / 0.93--1.08 & reference \\
+\bottomrule
+\end{tabular}
+\caption{Nominal PPO configurations, each with its own pre-declared gate and fresh test set (50 episodes). In v9 every seed
+beats the \pid{} on both bank (by 0.73--1.23\dg, better in 45--50/50 episodes) and pitch (by 0.15--0.24\dg); one seed passes
+every criterion on test but had no eligible checkpoint under the consecutive-evaluation rule.}
+\label{tab:nominal}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{validation_bank_rmse.png}
+\caption{Validation bank RMSE during training (mean of three seeds; band = seed range; log scale). Large band costs applied
+from the start (v5, v6) hold the policy near wings-level; ramping them in (v7) and tracking a rate-limited pitch reference
+(v9) yield policies that surpass the \pid, v9 within 1M decisions and v7 by about 2M.}
+\label{fig:valcurves}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{v9_test_trajectories.png}
+\caption{Locked-test trajectories of a v9 policy (orange) and the \pid{} (blue) on three command sequences. PPO reaches bank
+and pitch targets with less overshoot (with a small steady-state bank shortfall on large commands) and holds airspeed closer
+to 100~kt (within about $\pm$3.5~kt, against about $\pm$6~kt for the \pid).}
+\label{fig:v9traj}
+\end{figure}
+
+\subsection{Upset recovery}
+\label{sec:upset}
+A separate pure-PPO policy was trained on upsets. Against the October \pid{} on the same 100 fresh test upsets, all three
+first-iteration seeds pass: 100, 100 and 99 of 100 strict recoveries vs.\ 97 for the \pid, median recovery 6.7--7.0~s vs.\
+9.7~s, and 2.6--4$\times$ less altitude loss (87--133~ft vs.\ 350~ft median), while avoiding the \pid's 5.8~g overloads and
+using about one tenth of its control activity.
+
+The scripted recovery is a much stronger reference (100/100). The second upset iteration (u2) adds a cost for each 0.1~s
+spent unrecovered and a stronger load cost from 3.2~g. A seed wins if it matches the reference's strict and attitude
+recoveries with no terminations, and is either faster or more precise (Table~\ref{tab:upset}, Figure~\ref{fig:cdf}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Controller & Strict recoveries & Median recovery & Bank / pitch RMSE & Peak load & Wins \\
+\midrule
+Scripted recovery (reference) & 100/100 & 6.59~s & 11.43\dg{} / 2.81\dg & 3.44~g & -- \\
+Pure PPO u2, seed 0 & 100/100 & \textbf{6.53~s} & \textbf{11.26\dg{} / 2.68\dg} & 3.53~g & \ok \\
+Pure PPO u2, seed 1 & 100/100 & 6.68~s & 11.55\dg{} / 2.74\dg & 3.49~g & \ok \\
+Pure PPO u2, seed 2 & 100/100 & 7.01~s & 12.10\dg{} / 3.13\dg & \textbf{3.17~g} & -- \\
+\bottomrule
+\end{tabular}
+\caption{Upset recovery on 100 locked test upsets ($|\phi_0|$ 90--135\dg, $\theta_0$ $\pm$35\dg). All seeds recover every
+upset; seeds 0 and 1 also beat the scripted recovery on speed or precision (seed 1 by bank $+\,2\times$ pitch score 17.03
+vs.\ 17.05). Seed 2 recovers with the lowest peak load.}
+\label{tab:upset}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{upset_recovery_cdf.png}
+\caption{Cumulative distribution of attitude-recovery time over the 100 test upsets (includes the 5~s dwell). Seed 0
+recovers faster than the scripted state machine across nearly the entire distribution; seed 1 tracks it closely.}
+\label{fig:cdf}
+\end{figure}
+
+\subsection{Mass/CG changes and turbulence: residual PPO}
+\label{sec:residual}
+Four pure-PPO robust iterations consistently tracked about 1\dg{} better in bank than the \pid{} in both families, and up to
+two of three seeds passed per family (gust-load cost, iteration 2). Their remaining limitation was rare severe-gust episodes,
+where the \pid's strong elevator activity damps loads better. The residual architecture (Eq.~\ref{eq:residual}) inherits
+exactly that damping and lets the policy add anticipation on top (Table~\ref{tab:iters}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Controller & Iteration (key change) & Normal & Mass/CG & Turbulence \\
+\midrule
+\multirow{4}{*}{Pure PPO} & 1: v9 reward with families mixed & -- & 0/3 & 0/3 \\
+ & 2: gust-load cost, more off-nominal data & -- & 2/3 & 1/3 \\
+ & 3: turbulence-tail costs, more severe gusts & -- & 1/3 & 0/3 \\
+ & 4: load-trend observation, 6M decisions & -- & 0/3 & 0/3 \\
+\midrule
+\multirow{4}{*}{Residual PPO} & v1: rate costs on raw residual & 0/3 & 0/3 & 0/3 \\
+ & v2: rate costs in command units, tail costs & 1/3 & 1/3 & 1/3 \\
+ & \textbf{v3: stronger airspeed-tail and stall costs} & \textbf{3/3} & \textbf{3/3} & \textbf{2/3} \\
+ & v4: throttle-limit cost $\times2$ & 0/3 & 0/3 & 0/3 \\
+\bottomrule
+\end{tabular}
+\caption{Seeds passing every declared criterion on the locked test, per iteration. Residual v3 is the final configuration;
+v4 is reported for completeness (it moved turbulence airspeed outside the \pid-relative limits).}
+\label{tab:iters}
+\end{table}
+
+Table~\ref{tab:residual} and Figures~\ref{fig:restrack}--\ref{fig:paired} give the residual v3 locked-test results on 100
+fresh episodes per family. All three seeds were eligible on validation. Every seed tracks better than the \pid{} in every
+family, on both axes: bank by 0.3--0.6\dg{} and pitch by about 0.2\dg{} in calm air and 0.4--0.5\dg{} in turbulence, with
+bank improved in 100/100 paired episodes for every seed and family (Figure~\ref{fig:paired}). Peak loads in turbulence are
+\emph{lower} than the \pid's (4.02--4.13~g vs.\ 4.38~g). Seed 0 meets every turbulence criterion except throttle saturation
+(at a limit in 1.23\% of decisions against the 1\% rule, where the \pid{} alone reaches 7.4\%).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Family & October \pid & Seed 0 & Seed 1 & Seed 2 \\
+\midrule
+Normal flight & 4.26 / 1.03 & \textbf{3.74} / \textbf{0.82} \ok & 3.93 / 0.84 \ok & 3.76 / \textbf{0.82} \ok \\
+Mass/CG change & 4.12 / 1.05 & \textbf{3.61} / 0.84 \ok & 3.81 / 0.87 \ok & 3.63 / \textbf{0.82} \ok \\
+Turbulence & 4.12 / 1.54 & \textbf{3.54} / 1.12 (fails G8) & 3.75 / \textbf{1.08} \ok & 3.55 / 1.09 \ok \\
+Turbulence peak load & 4.38~g & 4.12~g & 4.02~g & 4.13~g \\
+\bottomrule
+\end{tabular}
+\caption{Residual PPO+\pid{} (v3) on the locked test, bank / pitch RMSE in degrees (100 episodes per family). \ok{} = seed
+wins the family (every criterion passed and better tracking than the reference). Overall: normal flight 3/3, mass/CG 3/3,
+turbulence 2/3.}
+\label{tab:residual}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{residual_tracking.png}
+\caption{Mean locked-test tracking error of the residual PPO policy (three seeds) vs.\ the October \pid{} on identical
+episodes.}
+\label{fig:restrack}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{residual_paired_bank.png}
+\caption{Per-episode paired difference in bank RMSE (residual PPO minus \pid) on identical test episodes; each dot is one
+episode, the bar is the median. Every one of the 900 episode pairs lies below zero.}
+\label{fig:paired}
+\end{figure}
+
+% ==============================================================================================================
+\section{Discussion}
+
+\paragraph{Where learning adds value.} In upsets, PPO matches a hand-designed recovery with a single learned policy and
+almost an order of magnitude less control activity than the reference \pid. In tracking, the residual policy adds a
+consistent improvement on top of the best classical tracker found (better bank error in every test episode), while keeping
+the \pid's gust damping; pure PPO tracks similarly well in calm air but needs the classical loop to match its behaviour in
+the most severe gusts.
+
+\paragraph{The protocol shaped the results.} Pre-declared gates and fresh test sets kept the claims conservative: several
+configurations that looked strong on validation were checked on unseen episodes before being counted, and protocol lessons
+(validation at least as large as test for the nominal gates, consecutive-evaluation eligibility, requiring G1--G10 for
+eligibility) were carried forward as explicit gate versions. Worst-case criteria relative to the \pid's own extremes make
+turbulence verdicts sensitive to single hard episodes; a pre-declared paired statistical criterion is a natural refinement.
+
+% ==============================================================================================================
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Simulation only, one operating point.} The results characterize the JSBSim C172P model at one trim condition
+(5,000~ft, 100~kt), on Windows with JSBSim 1.3.1; there is no sensor noise, actuator fault or real-flight validation, and
+bit-exactness on other platforms is untested. Simulator results are not evidence of real-aircraft safety.
+\item \textbf{Few seeds after several configurations.} Each configuration used three training seeds, after several
+configurations per family, so a multiple-comparison caveat applies; turbulence and upsets are 2/3, and the upset margins
+over the scripted recovery are small.
+\item \textbf{A hybrid, not pure RL, for tracking.} The tracking result relies on the residual PPO+\pid{} architecture; pure
+PPO did not match the \pid's gust damping in four reward iterations.
+\item \textbf{The classical bar could rise.} The tuned-\pid{} search kept the October settings under the shared rules, but
+one exploratory trial suggests that a structured search (e.g.\ CMA-ES~\cite{hansen2016}) over attitude and speed loops
+separately could yield a stronger classical tracker.
+\item \textbf{Memoryless policies.} Our policies see only the current state. The pure-PPO turbulence limitation is a
+temporal problem (anticipating a developing gust), and adding instantaneous load-trend inputs alone did not resolve it.
+\end{itemize}
+
+\paragraph{Future work.} A ten-seed study with fresh, disjoint test manifests; a structured classical search (CMA-ES) with
+gain scheduling; SAC~\cite{haarnoja2018} as a second RL algorithm; a recurrent or transformer policy over a short history of
+loads and rates~\cite{chen2021,vaswani2017} for gust anticipation; combined disturbances; and pilot-in-the-loop takeover
+tests through the FlightGear bridge (\S\ref{sec:team}).
+
+% ==============================================================================================================
+\section{Reproducibility}
+
+The code is organized as a package (\code{beyond\_disconnect/}: simulator, scenarios, controllers, environment, metrics),
+training and evaluation scripts (\code{training/}), regression checks (\code{scripts/}, \code{tests/}), gate files
+(\code{configs/}) and every run (\code{runs/}: config with source hashes, validation log, checkpoints, selected model, locked
+test assessment). Versions are pinned (Python 3.10.8, JSBSim 1.3.1, NumPy 2.2.6, Gymnasium 1.2.3, Stable-Baselines3 2.9.2,
+PyTorch 2.11).
+
+{\small
+\begin{verbatim}
+python -m pytest -q tests              # fast regression suite
+python scripts/reproduce_pid.py        # bit-exact PID reproduction
+python training/train_ppo.py --seed 0 --timesteps 4000000 --reward res3_robust \
+    --gate m4_residual_v3 --sampler robust2 --initial-prev-action trim \
+    --lr-schedule linear --band-ramp-steps 1500000 --pitch-reference-rate 5 \
+    --residual-base october --residual-rate-units command --run-name my_res3_s0
+python training/evaluate_m4.py --run my_res3_s0
+python docs/presentation/make_figures.py   # locked-test result figures
+python report/make_report_figures.py       # validation learning curves
+python demo/server.py                      # live side-by-side browser demo
+python demo/flightgear_bridge.py --launch  # 3D demo in FlightGear (branch flightGear)
+\end{verbatim}
+}
+
+% ==============================================================================================================
+\section{Conclusion}
+
+We built a verified, shared JSBSim environment and a pre-registered, multi-seed evaluation protocol for learned flight
+control beyond an autopilot disconnect envelope. Under that protocol, a residual PPO+\pid{} controller meets every safety
+and effort criterion and tracks more accurately than the strongest classical tracker found in normal flight (3/3 seeds),
+mass/CG changes (3/3) and turbulence (2/3), and a pure PPO policy recovers every test upset, matching a scripted recovery in
+all three seeds and exceeding it in two. The reward-design study shows that \emph{when} penalties are applied and
+\emph{what} the policy is asked to track matter as much as the penalties themselves.
+
+% ==============================================================================================================
+\section{Team, Contributions, Tools and Code}
+\label{sec:team}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+Author & Contributions \\
+\midrule
+Aaryadev Chandra & PPO training pipeline and all training runs; reward design and the reward iterations (nominal,
+robust, residual and upset presets) with their reward checks; evaluation gates, data splits and the seed registry; locked
+tests, paired bootstrap statistics and figures; residual PPO+\pid{} and upset-recovery controllers; browser demo; report. \\
+Amogh Rajendra & Simulator interface (JSBSim C172P setup, trim and scenario perturbations); classical controllers (the
+October cascade \pid{} and its evidence, tuned \pid{} search, scripted upset recovery); baseline evaluation; FlightGear
+live-demo bridge (\code{demo/flightgear\_bridge.py}). \\
+\bottomrule
+\end{tabularx}
+\caption{Contributions of each author.}
+\label{tab:contrib}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+Tool & Use \\
+\midrule
+JSBSim 1.3.1 & Flight dynamics (Cessna 172P, 120~Hz) \\
+Gymnasium 1.2.3 & RL environment interface \\
+Stable-Baselines3 2.9.2, PyTorch 2.11 & PPO, 8 parallel simulators, reward normalization \\
+Python 3.10.8, NumPy 2.2.6, Matplotlib & Metrics, bootstrap statistics, figures \\
+pytest & Regression tests, including bit-exact \pid{} reproduction \\
+FlightGear 2024.1; HTML/JavaScript & 3D visualization over UDP (native-FDM protocol); browser demo \\
+Git, GitHub & Versioned code, run records and gate files \\
+\bottomrule
+\end{tabularx}
+\caption{Implementation tools.}
+\label{tab:tools}
+\end{table}
+
+\paragraph{Source code.} \url{https://github.com/aaryadevchandra/beyond-the-disconnect} (branch \code{main}; the FlightGear
+bridge is on branch \code{flightGear}).
+
+% ==============================================================================================================
+\begin{thebibliography}{99}
+\small
+\bibitem{abbeel2010} Pieter Abbeel, Adam Coates, and Andrew~Y. Ng. Autonomous helicopter aerobatics through apprenticeship
+learning. \emph{The International Journal of Robotics Research}, 29(13):1608--1639, 2010.
+\bibitem{agarwal2021} Rishabh Agarwal, Max Schwarzer, Pablo~Samuel Castro, Aaron Courville, and Marc~G. Bellemare. Deep
+reinforcement learning at the edge of the statistical precipice. In \emph{Advances in Neural Information Processing Systems
+(NeurIPS)}, volume~34, 2021.
+\bibitem{andrychowicz2021} Marcin Andrychowicz, Anton Raichuk, Piotr Sta{\'n}czyk, Manu Orsini, Sertan Girgin, Rapha{\"e}l
+Marinier, L{\'e}onard Hussenot, Matthieu Geist, Olivier Pietquin, Marcin Michalski, Sylvain Gelly, and Olivier Bachem. What
+matters for on-policy deep actor-critic methods? A large-scale study. In \emph{International Conference on Learning
+Representations (ICLR)}, 2021.
+\bibitem{astrom2006} Karl~J. {\AA}str{\"o}m and Tore H{\"a}gglund. \emph{Advanced PID Control}. ISA -- The Instrumentation,
+Systems, and Automation Society, 2006.
+\bibitem{belcastro2010} Christine~M. Belcastro and John~V. Foster. Aircraft loss-of-control accident analysis. In \emph{AIAA
+Guidance, Navigation, and Control Conference}, 2010. AIAA Paper 2010-8004.
+\bibitem{berndt2004} Jon~S. Berndt. JSBSim: An open source flight dynamics model in C++. In \emph{AIAA Modeling and
+Simulation Technologies Conference and Exhibit}, 2004. AIAA Paper 2004-4923.
+\bibitem{bohn2019} Eivind B{\o}hn, Erlend~M. Coates, Signe Moe, and Tor~Arne Johansen. Deep reinforcement learning attitude
+control of fixed-wing UAVs using proximal policy optimization. In \emph{International Conference on Unmanned Aircraft
+Systems (ICUAS)}, pages 523--533, 2019. doi:10.1109/ICUAS.2019.8798254.
+\bibitem{chen2021} Lili Chen, Kevin Lu, Aravind Rajeswaran, Kimin Lee, Aditya Grover, Michael Laskin, Pieter Abbeel,
+Aravind Srinivas, and Igor Mordatch. Decision transformer: Reinforcement learning via sequence modeling. In \emph{Advances
+in Neural Information Processing Systems (NeurIPS)}, volume~34, 2021.
+\bibitem{colas2018} C{\'e}dric Colas, Olivier Sigaud, and Pierre-Yves Oudeyer. How many random seeds? Statistical power
+analysis in deep reinforcement learning experiments. arXiv preprint arXiv:1806.08295, 2018.
+\bibitem{efron1979} Bradley Efron. Bootstrap methods: Another look at the jackknife. \emph{The Annals of Statistics},
+7(1):1--26, 1979.
+\bibitem{engstrom2020} Logan Engstrom, Andrew Ilyas, Shibani Santurkar, Dimitris Tsipras, Firdaus Janoos, Larry Rudolph, and
+Aleksander Madry. Implementation matters in deep policy gradients: A case study on PPO and TRPO. In \emph{International
+Conference on Learning Representations (ICLR)}, 2020.
+\bibitem{faa2021} Federal Aviation Administration. \emph{Airplane Flying Handbook}. U.S. Department of Transportation, 2021.
+FAA-H-8083-3C, Chapter~5: Maintaining Aircraft Control: Upset Prevention and Recovery Training.
+\bibitem{haarnoja2018} Tuomas Haarnoja, Aurick Zhou, Pieter Abbeel, and Sergey Levine. Soft actor-critic: Off-policy maximum
+entropy deep reinforcement learning with a stochastic actor. In \emph{Proceedings of the 35th International Conference on
+Machine Learning (ICML)}, volume~80 of \emph{Proceedings of Machine Learning Research}, pages 1861--1870, 2018.
+\bibitem{hansen2016} Nikolaus Hansen. The CMA evolution strategy: A tutorial. arXiv preprint arXiv:1604.00772, 2016.
+\bibitem{henderson2018} Peter Henderson, Riashat Islam, Philip Bachman, Joelle Pineau, Doina Precup, and David Meger. Deep
+reinforcement learning that matters. In \emph{Proceedings of the AAAI Conference on Artificial Intelligence}, volume~32,
+2018.
+\bibitem{hwangbo2017} Jemin Hwangbo, Inkyu Sa, Roland Siegwart, and Marco Hutter. Control of a quadrotor with reinforcement
+learning. \emph{IEEE Robotics and Automation Letters}, 2(4):2096--2103, 2017.
+\bibitem{johannink2019} Tobias Johannink, Shikhar Bahl, Ashvin Nair, Jianlan Luo, Avinash Kumar, Matthias Loskyll, Juan
+Aparicio Ojea, Eugen Solowjow, and Sergey Levine. Residual reinforcement learning for robot control. In \emph{IEEE
+International Conference on Robotics and Automation (ICRA)}, pages 6023--6029, 2019.
+\bibitem{kaufmann2023} Elia Kaufmann, Leonard Bauersfeld, Antonio Loquercio, Matthias M{\"u}ller, Vladlen Koltun, and
+Davide Scaramuzza. Champion-level drone racing using deep reinforcement learning. \emph{Nature}, 620:982--987, 2023.
+\bibitem{kingma2015} Diederik~P. Kingma and Jimmy Ba. Adam: A method for stochastic optimization. In \emph{International
+Conference on Learning Representations (ICLR)}, 2015.
+\bibitem{koch2019} William Koch, Renato Mancuso, Richard West, and Azer Bestavros. Reinforcement learning for UAV attitude
+control. \emph{ACM Transactions on Cyber-Physical Systems}, 3(2):22:1--22:21, 2019.
+\bibitem{ng1999} Andrew~Y. Ng, Daishi Harada, and Stuart Russell. Policy invariance under reward transformations: Theory and
+application to reward shaping. In \emph{Proceedings of the 16th International Conference on Machine Learning (ICML)}, pages
+278--287, 1999.
+\bibitem{ng2006} Andrew~Y. Ng, Adam Coates, Mark Diel, Varun Ganapathi, Jamie Schulte, Ben Tse, Eric Berger, and Eric
+Liang. Autonomous inverted helicopter flight via reinforcement learning. In \emph{Experimental Robotics IX}, volume~21 of
+\emph{Springer Tracts in Advanced Robotics}, pages 363--372. Springer, 2006.
+\bibitem{peng2018} Xue~Bin Peng, Marcin Andrychowicz, Wojciech Zaremba, and Pieter Abbeel. Sim-to-real transfer of robotic
+control with dynamics randomization. In \emph{IEEE International Conference on Robotics and Automation (ICRA)}, pages
+3803--3810, 2018.
+\bibitem{pope2021} Adrian~P. Pope, Jaime~S. Ide, Daria Mi{\'c}ovi{\'c}, Henry Diaz, David Rosenbluth, Lee Ritholtz,
+Jason~C. Twedt, Thayne~T. Walker, Kevin Alcedo, and Daniel Javorsek. Hierarchical reinforcement learning for air-to-air
+combat. In \emph{International Conference on Unmanned Aircraft Systems (ICUAS)}, pages 275--284, 2021.
+\bibitem{raffin2021} Antonin Raffin, Ashley Hill, Adam Gleave, Anssi Kanervisto, Maximilian Ernestus, and Noah Dormann.
+Stable-Baselines3: Reliable reinforcement learning implementations. \emph{Journal of Machine Learning Research},
+22(268):1--8, 2021.
+\bibitem{schulman2016} John Schulman, Philipp Moritz, Sergey Levine, Michael Jordan, and Pieter Abbeel. High-dimensional
+continuous control using generalized advantage estimation. In \emph{International Conference on Learning Representations
+(ICLR)}, 2016.
+\bibitem{schulman2017} John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov. Proximal policy
+optimization algorithms. arXiv preprint arXiv:1707.06347, 2017.
+\bibitem{silver2018} Tom Silver, Kelsey Allen, Josh Tenenbaum, and Leslie Kaelbling. Residual policy learning. arXiv
+preprint arXiv:1812.06298, 2018.
+\bibitem{stevens2015} Brian~L. Stevens, Frank~L. Lewis, and Eric~N. Johnson. \emph{Aircraft Control and Simulation:
+Dynamics, Controls Design, and Autonomous Systems}. Wiley, 3rd edition, 2015.
+\bibitem{tobin2017} Josh Tobin, Rachel Fong, Alex Ray, Jonas Schneider, Wojciech Zaremba, and Pieter Abbeel. Domain
+randomization for transferring deep neural networks from simulation to the real world. In \emph{IEEE/RSJ International
+Conference on Intelligent Robots and Systems (IROS)}, pages 23--30, 2017.
+\bibitem{towers2024} Mark Towers, Ariel Kwiatkowski, Jordan Terry, John~U. Balis, Gianluca De~Cola, Tristan Deleu, Manuel
+Goul{\~a}o, Andreas Kallinteris, Markus Krimmel, Arjun KG, et~al. Gymnasium: A standard interface for reinforcement learning
+environments. arXiv preprint arXiv:2407.17032, 2024.
+\bibitem{milf8785c} U.S. Department of Defense. Military specification: Flying qualities of piloted airplanes. Technical
+Report MIL-F-8785C, U.S. Department of Defense, 1980.
+\bibitem{vaswani2017} Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan~N. Gomez, {\L}ukasz
+Kaiser, and Illia Polosukhin. Attention is all you need. In \emph{Advances in Neural Information Processing Systems
+(NeurIPS)}, volume~30, 2017.
+\bibitem{wilson1927} Edwin~B. Wilson. Probable inference, the law of succession, and statistical inference. \emph{Journal of
+the American Statistical Association}, 22(158):209--212, 1927.
+\end{thebibliography}
+
+\end{document}
