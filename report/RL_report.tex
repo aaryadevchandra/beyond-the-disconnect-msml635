@@ -328,60 +328,33 @@ history of presets is in \code{beyond\_disconnect/env.py}.}
 \section{Novelty: PPO as a Corrective Action Generator on the \pid}
 \label{sec:novelty}
 
-The central architectural contribution is to use PPO not as a replacement for the classical controller but as a
-\emph{corrective action generator} on top of it. At every 10~Hz decision the October \pid{} computes its command
-$u^{\textsc{pid}}_t$ as usual; the PPO policy sees the aircraft state \emph{and} that \pid{} command, and outputs a
-correction $a_t \in [-1, 1]^4$ that is scaled and added before the actuator clip (Eq.~\ref{eq:residual},
-Figure~\ref{fig:arch}). The idea of residual policy learning comes from robot manipulation~\cite{johannink2019,silver2018};
-what is new here is its use for fixed-wing attitude control beyond an autopilot-disconnect envelope, on top of a classical
-controller whose behavior is verified bit-for-bit, with four design choices that make the correction safe to learn and
-easy to attribute:
+The main architectural contribution is applying residual policy learning~\cite{johannink2019,silver2018} to fixed-wing
+attitude control beyond an experimental autopilot-disconnect envelope, using the bit-for-bit verified October \pid{} as the
+baseline. At each 10~Hz decision, the \pid{} computes its usual command. PPO receives the aircraft state and that command,
+then produces a correction $a_t \in [-1,1]^4$ that is scaled and added before actuator clipping (Eq.~\ref{eq:residual},
+Figure~\ref{fig:arch}).
 
-\begin{enumerate}
-\item \textbf{Bounded authority.} The correction can move each control surface by at most $\pm$0.3 and the throttle by at
-most $\pm$0.2 of their ranges. The \pid{} therefore keeps most of the control authority, and a poorly trained policy can
-degrade the controller only within a known bound. This makes the design compatible with runtime-assurance (Simplex)
-architectures, in which a verified controller supervises a learned one~\cite{sha2001}.
-\item \textbf{Exact fallback.} With $a_t = 0$ the controller \emph{is} the October \pid, reproduced bit-for-bit (verified on
-the recorded episodes). Every measured difference from the \pid{} is therefore caused by the learned correction alone, and
-training starts from a working controller instead of from random actions.
-\item \textbf{The policy sees what the \pid{} is about to do.} The residual observation contract \code{btd-obs-r1} appends the
-\pid's current command to the 20 state values, so the policy learns \emph{when} and \emph{how much} to correct rather than
-having to infer the \pid's behavior.
-\item \textbf{Costs on the correction only.} Smoothness (action-rate) costs are charged on $a_t$, in command units, never on
-the \pid's own control activity, so the reward never pays the policy to cancel the \pid's gust damping in order to look
-smooth.
-\end{enumerate}
-Table~\ref{tab:novelty} contrasts the two ways of using PPO in this project.
+\begin{itemize}
+\item \textbf{Bounded authority.} PPO can move each control-surface command at most 0.3 of its range, and the throttle
+command at most 0.2, away from the \pid's command. This bounds how far a poorly trained policy can push the controller from
+the baseline, and would let a runtime supervisor disable the residual by setting it to zero.
+\item \textbf{Exact fallback.} Setting $a_t=0$ recovers the October \pid{} command. The shared simulator reproduces the
+recorded \pid{} trajectories bit for bit. This gives the learned controller a working classical baseline and makes the effect
+of enabling the residual measurable on matched episodes.
+\item \textbf{Access to the current \pid{} command.} The \code{btd-obs-r1} observation appends the four \pid{} commands to
+the 20 state values. The policy can condition its correction directly on the action the baseline is about to take.
+\item \textbf{Smoothness costs on the correction.} The action-rate penalty charges changes in the residual, measured in
+actuator command units. This preserves the baseline's ability to respond actively to gusts without charging the policy for
+the \pid{} command itself.
+\end{itemize}
 
-\begin{table}[H]
-\centering\small
-\begin{tabularx}{\linewidth}{@{}l L L@{}}
-\toprule
- & Pure PPO & Residual PPO + \pid{} (corrective) \\
-\midrule
-Policy output & full command $u_t$ & bounded correction $a_t$ added to $u^{\textsc{pid}}_t$ \\
-Behavior with zero output & neutral controls (unflyable) & exactly the October \pid \\
-Observation & 19--25 state values & 20 state values + the \pid{} command (24) \\
-Smoothness costs on & the whole command & the correction only \\
-Gust damping in severe turbulence & weaker than the \pid & inherited from the \pid \\
-Best seeds passing (mass/CG / turbulence) & 2/3 / 1/3 (4 reward iterations) & \textbf{3/3 / 2/3} (normal flight 3/3) \\
-Control activity in turbulence vs.\ \pid & -- & 60.2--68.0 vs.\ 74.6 (lower) \\
-\bottomrule
-\end{tabularx}
-\caption{Pure PPO vs.\ PPO as a corrective action generator on the \pid. Pass counts are seeds (of 3) that pass every declared
-criterion on the locked test; control activity is the mean total variation of the four commands per test episode.}
-\label{tab:novelty}
-\end{table}
-
-\paragraph{Why it matters.} Pure PPO tracked better than the \pid{} in calm air, but after four reward iterations it still
-lost to the \pid{} in rare severe-gust episodes, where the \pid's strong elevator activity damps loads better. The corrective
-architecture inherits exactly that damping and lets the policy add what the \pid{} lacks: anticipation of command changes
-and compensation for its deliberately low rate limits. The result is the only configuration in the project that beats the
-strongest classical tracker on all three seeds in normal flight and under mass/CG changes (and on two of three in
-turbulence), with lower bank error in every one of the 900 paired test episodes (\S\ref{sec:residual}), and with \emph{less}
-total control activity than the \pid{} in turbulence (60.2--68.0 vs.\ 74.6) and about the same in calm air (12.4--14.1
-vs.\ 13.7). A single policy covers all three tracking families.
+\paragraph{Why this matters.} Pure PPO tracked better than the \pid{} in calm air but still fell short in rare severe gusts
+after four robust reward iterations. The residual controller retains the baseline's elevator response for gust damping and
+can compensate for the baseline's conservative rate limits and anticipate command changes. A single policy covers all three
+tracking families. It beats the strongest classical tracker in all three seeds in normal flight and under mass/CG changes,
+and in two of three seeds in turbulence (\S\ref{sec:residual}). Bank error improves in all 900 paired comparisons. Total
+control activity is lower in turbulence (60.2--68.0 versus 74.6 for the \pid{}) and similar in calm air (12.4--14.1 versus
+13.7).
 
 % ==============================================================================================================
 \section{Evaluation Protocol}
@@ -786,7 +759,6 @@ continuous control using generalized advantage estimation. In \emph{Internationa
 (ICLR)}, 2016.
 \bibitem{schulman2017} John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov. Proximal policy
 optimization algorithms. arXiv preprint arXiv:1707.06347, 2017.
-\bibitem{sha2001} Lui Sha. Using simplicity to control complexity. \emph{IEEE Software}, 18(4):20--28, 2001.
 \bibitem{silver2018} Tom Silver, Kelsey Allen, Josh Tenenbaum, and Leslie Kaelbling. Residual policy learning. arXiv
 preprint arXiv:1812.06298, 2018.
 \bibitem{stevens2015} Brian~L. Stevens, Frank~L. Lewis, and Eric~N. Johnson. \emph{Aircraft Control and Simulation:
