@@ -33,7 +33,7 @@
 Disconnect Envelope}}
 \author{Aaryadev Chandra \and Amogh Rajendra}
 \date{MSML 635 Final Report, December 2026\\[2pt]
-\small Code: \url{https://github.com/aaryadevchandra/beyond-the-disconnect}}
+\small Code: \url{https://github.com/aaryadevchandra/beyond-the-disconnect-msml635}}
 
 \begin{document}
 \maketitle
@@ -607,30 +607,32 @@ temporal problem (anticipating a developing gust), and adding instantaneous load
 \paragraph{Future work.} A ten-seed study with fresh, disjoint test manifests; a structured classical search (CMA-ES) with
 gain scheduling; SAC~\cite{haarnoja2018} as a second RL algorithm; a recurrent or transformer policy over a short history of
 loads and rates~\cite{chen2021,vaswani2017} for gust anticipation; combined disturbances; and pilot-in-the-loop takeover
-tests through the FlightGear bridge (\S\ref{sec:team}).
+tests through the FlightGear bridge (\code{demo/}).
 
 % ==============================================================================================================
 \section{Reproducibility}
 
 The code is organized as a package (\code{beyond\_disconnect/}: simulator, scenarios, controllers, environment, metrics),
-training and evaluation scripts (\code{training/}), regression checks (\code{scripts/}, \code{tests/}), gate files
-(\code{configs/}) and every run (\code{runs/}: config with source hashes, validation log, checkpoints, selected model, locked
-test assessment). Versions are pinned (Python 3.10.8, JSBSim 1.3.1, NumPy 2.2.6, Gymnasium 1.2.3, Stable-Baselines3 2.9.2,
-PyTorch 2.11).
+training and evaluation scripts (\code{training/}), regression checks (\code{scripts/}, \code{tests/}), the 22 gate files
+(\code{configs/}), the October \pid{} evidence (\code{outputs/}) and the final models (\code{runs/}: selected checkpoint,
+configuration with source hashes, and training summary for each seed, plus the frozen classical parameters). Versions are
+pinned (Python 3.10.8, JSBSim 1.3.1, NumPy 2.2.6, Gymnasium 1.2.3, Stable-Baselines3 2.9.2, PyTorch 2.11). The final
+locked-test results can be reproduced from the shipped models without retraining (\code{scripts/reproduce\_results.py}
+re-flies all six final policies and their references on the same test episodes and compares every number with the
+recorded summaries); a model can also be retrained from scratch with the declared command.
 
 {\small
 \begin{verbatim}
 python -m pytest -q tests              # fast regression suite
-python scripts/reproduce_pid.py        # bit-exact PID reproduction
+python scripts/reproduce_pid.py        # bit-exact PID reproduction (331 episodes)
+python scripts/reproduce_results.py    # final locked-test results from the shipped models
 python training/train_ppo.py --seed 0 --timesteps 4000000 --reward res3_robust \
     --gate m4_residual_v3 --sampler robust2 --initial-prev-action trim \
     --lr-schedule linear --band-ramp-steps 1500000 --pitch-reference-rate 5 \
     --residual-base october --residual-rate-units command --run-name my_res3_s0
-python training/evaluate_m4.py --run my_res3_s0
-python docs/presentation/make_figures.py   # locked-test result figures
-python report/make_report_figures.py       # validation learning curves
+python training/evaluate_m4.py --run my_res3_s0   # one-time locked test of the new run
 python demo/server.py                      # live side-by-side browser demo
-python demo/flightgear_bridge.py --launch  # 3D demo in FlightGear (branch flightGear)
+python demo/flightgear_bridge.py --launch --fgfs <path to fgfs>   # 3D demo in FlightGear
 \end{verbatim}
 }
 
@@ -685,8 +687,8 @@ Git, GitHub & Versioned code, run records and gate files \\
 \label{tab:tools}
 \end{table}
 
-\paragraph{Source code.} \url{https://github.com/aaryadevchandra/beyond-the-disconnect} (branch \code{main}; the FlightGear
-bridge is on branch \code{flightGear}).
+\paragraph{Source code.} \url{https://github.com/aaryadevchandra/beyond-the-disconnect-msml635} (branch \code{main}, including the
+browser demo and the FlightGear bridge).
 
 % ==============================================================================================================
 \begin{thebibliography}{99}

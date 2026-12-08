@@ -28,7 +28,7 @@ every one of the 900 paired test episodes. Recorded summaries: `runs/m4_residual
 | `configs/` | The 22 gate files: criteria, data splits, seeds and selection rules, each written before its training runs |
 | `runs/` | Final models only: residual v3 (`ppo_res3_s0..2`), upset v2 (`ppo_u2_s0..2`), two pure-PPO models used by the demo (`ppo_v9_s1`, `ppo_m4r2_s1`), and the frozen classical parameters (`m3_tuning/*/frozen.json`) |
 | `outputs/pid_baseline`, `outputs/pid_robustness` | The October 26 classical-controller evidence (configs, runners, recorded trajectories) that the environment reproduces bit-exactly. Read-only; `outputs/SHA256SUMS.txt` holds its hashes |
-| `scripts/` | `reproduce_pid.py` (bit-exact reproduction of all 331 recorded episodes), `check_env.py`, `check_m3.py` |
+| `scripts/` | `reproduce_results.py` (re-flies the six final models on their locked test sets and checks every recorded number and pass/fail verdict), `reproduce_pid.py` (bit-exact reproduction of all 331 recorded episodes), `check_env.py`, `check_m3.py` |
 | `tests/` | Fast regression tests |
 | `demo/` | Browser demo (`server.py`, `index.html`) and the FlightGear 3D bridge (`flightgear_bridge.py`) |
 | `report/` | Final report (LaTeX) and its figures |
@@ -50,6 +50,7 @@ platforms is untested.
 python -m pytest -q tests                  # fast regression suite
 python scripts/reproduce_pid.py            # all 331 recorded PID episodes, bit-exact (writes verification/)
 python scripts/check_env.py                # environment checks
+python scripts/reproduce_results.py        # final locked-test results from the shipped models (no retraining)
 python training/train_ppo.py --seed 0 --timesteps 4000000 --reward res3_robust --gate m4_residual_v3 \
     --sampler robust2 --initial-prev-action trim --lr-schedule linear --band-ramp-steps 1500000 \
     --pitch-reference-rate 5 --residual-base october --residual-rate-units command --run-name my_res3_s0
